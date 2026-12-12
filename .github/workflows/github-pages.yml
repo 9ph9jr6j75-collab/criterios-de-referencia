@@ -44,3 +44,82 @@ jobs:
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
+
+
+  firebase:
+    name: Publicar en Firebase Hosting
+    if: github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FIREBASE_PROJECT: aplicativos-dripssha
+      FIREBASE_SITE: criterios-referencia-dripssha
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Preparar la misma versión para el dominio de Firebase
+        run: |
+          mkdir firebase-dist
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C firebase-dist
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          project = os.environ['FIREBASE_PROJECT']
+          site = os.environ['FIREBASE_SITE']
+          owner, repo = os.environ['GITHUB_REPOSITORY'].split('/')
+          github_url = f'https://{owner}.github.io/{repo}/'
+          firebase_url = f'https://{site}.web.app/'
+          index = Path('firebase-dist/index.html')
+          html = index.read_text(encoding='utf-8')
+          if github_url not in html:
+              raise SystemExit('No se encontró la URL pública en la metadata de la aplicación.')
+          index.write_text(html.replace(github_url, firebase_url), encoding='utf-8')
+
+          if repo == 'criterios-de-referencia':
+              config = Path('firebase-dist/data/config.json')
+              data = json.loads(config.read_text(encoding='utf-8'))
+              allowed_sites = data['analytics']['allowedSites']
+              for domain in ('web.app', 'firebaseapp.com'):
+                  entry = {'host': f'{site}.{domain}', 'pathPrefix': '/'}
+                  if entry not in allowed_sites:
+                      allowed_sites.append(entry)
+              config.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+
+          cache_header = {'key': 'Cache-Control', 'value': 'no-cache'}
+          hosting = {
+              'target': 'app',
+              'public': 'firebase-dist',
+              'headers': [
+                  {'source': '/', 'headers': [cache_header]},
+                  {'source': '**/*.@(html|js|mjs|css|json|webmanifest)', 'headers': [cache_header]},
+              ],
+          }
+          Path('firebase.json').write_text(json.dumps({'hosting': hosting}, indent=2) + '\n')
+          targets = {project: {'hosting': {'app': [site]}}}
+          Path('.firebaserc').write_text(json.dumps({'targets': targets}, indent=2) + '\n')
+          PY
+      - name: Instalar Firebase CLI
+        run: npm install --global firebase-tools@15.39.0
+      - name: Autorizar solo la publicación en el proyecto de Firebase
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/662311962387/locations/global/workloadIdentityPools/github-hosting/providers/github
+          service_account: github-hosting@aplicativos-dripssha.iam.gserviceaccount.com
+      - name: Publicar la copia
+        env:
+          FIREBASE_HOSTING_UPLOAD_CONCURRENCY: '32'
+        run: firebase deploy --project "$FIREBASE_PROJECT" --only hosting:app --non-interactive

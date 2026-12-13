@@ -275,6 +275,14 @@ check('Desplegar y volver a plegar la transcripción conserva el estado de lectu
   env.context.applyDetailTab('summary');assert.equal(env.nodes.get('#document-transcription').open,false);
   assert(env.inputs.find(input=>input.dataset.checkId==='item-1').checked,'Plegar no cambia las marcas.');
 });
+check('La cabecera conserva la guía y las fuentes. Los créditos se consultan al pie de la página',()=>{
+  const header=index.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]||'';
+  const footer=index.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]||'';
+  assert(!/href="#acerca"|Créditos/i.test(header));
+  assert(header.includes('href="#guia"')&&header.includes('href="#fuentes"'));
+  assert.match(footer,/<a href="#acerca">Créditos y contacto<\/a>/);
+  assert.equal((index.match(/href="#acerca"/g)||[]).length,1);
+});
 check('El navegador muestra un acceso a instalación en el inicio. La app instalada solo conserva la ayuda en la guía',()=>{
   const initialEntries=[...index.matchAll(/<[^>]*\bdata-catalog-only\b[^>]*>/g)].map(match=>match[0]);
   assert.equal(initialEntries.length,1);assert(initialEntries.every(tag=>/\shidden(?:\s|>)/.test(tag)),'La instalación empieza oculta antes de resolver un enlace directo.');

@@ -287,10 +287,27 @@ if (!mountDocumentScreen()) (() => {
       return `<article class="specialty-general-source"><div class="specialty-general-source-header"><h4>Fuente ${esc(source.id)}</h4><div class="card-badges">${statusBadge(source,card)}</div></div><p>${esc(shortText(source.titulo,180))}</p><p class="specialty-general-pages">${esc(pageLabel(card))}${card.direction&&card.direction!=='I-II'?` · Ruta ${esc(card.direction)}`:''}</p><a class="button button-secondary" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">Revisar requisitos ${icon('arrow')}</a></article>`;
     }).join('')}</div>`;
   }
+  // Solo se transmite el número de coincidencias. No se vuelve a contar
+  // la búsqueda al redibujar las tarjetas o volver desde una referencia.
+  function measureSearch(){
+    clearTimeout(state.searchTimer);
+    const key=norm(state.query);
+    state.finalizeSearch=null;
+    if(!key){state.countedQuery='';return;}
+    if(key===state.countedQuery)return;
+    state.finalizeSearch=()=>{
+      state.finalizeSearch=null;
+      if(!state.ready||state.lastScreen!=='catalog'||document.hidden||key!==state.renderedQuery||key!==norm(state.query))return;
+      state.countedQuery=key;
+      window.trackReferenceEvent?.('catalog_search',{result_count:state.filtered.length});
+    };
+    state.searchTimer=setTimeout(()=>state.finalizeSearch?.(),800);
+  }
   function renderCatalog(append = false) {
+    if(!norm(state.query)){state.finalizeSearch=null;state.countedQuery='';}
     if (!state.ready) return;
     syncSortOptions();
-    if (!append) state.filtered = filterCards();
+    if (!append) {state.filtered = filterCards();state.renderedQuery=norm(state.query);}
     const grid = $('#results-grid'), visible = state.filtered.slice(0,state.visible);
     grid.innerHTML = visible.map(cardHTML).join(''); grid.setAttribute('aria-busy','false');
     const count = state.filtered.length, total = state.topics.filter(topic => topic.cards.some(c => isCatalogCard(c)&&!isReturnCard(c))).length;
@@ -664,8 +681,9 @@ if (!mountDocumentScreen()) (() => {
     state.detailTab=tabName==='full'?'full':'summary';
     transcription.open=state.detailTab==='full';
   }
-  function renderDetail(id,restoreReading=false) {
+  function renderDetail(id,restoreReading=false,restarting=false) {
     const card = state.cards.find(c => c.id === id), panel = $('#detail-screen');
+    delete panel.dataset?.visibleCard;
     if (!card) {
       panel.innerHTML = `<a class="back-link" href="#">${icon('back')}Volver al catálogo</a><div class="empty-state"><h1>Esta ficha no está disponible</h1><p>Busque nuevamente la patología en el catálogo.</p></div>`;return;
     }
@@ -729,14 +747,15 @@ if (!mountDocumentScreen()) (() => {
       if(!resume)safeWrite(sessionStorage,state.review.key,null);
       state.returnReview = resume ? state.previousReview : null;
       saveDetailReading();
-      renderDetail(card.id,true);
+      renderDetail(card.id,true,true);
       $('#new-review')?.focus({preventScroll:true});
       announce(resume ? 'Se recuperó la revisión de esta ficha.' : 'Nueva referencia sin marcas.');
     }
     $('#new-review')?.addEventListener('click',()=>restart(false));
     $('#resume-review')?.addEventListener('click',()=>restart(true));
     updateDetailFavorite(); updateChecklist(card); applyDetailTab(state.detailTab);
-    window.trackReferenceEvent?.('reference_open',{card_id:card.id});
+    panel.dataset.visibleCard=card.id;
+    if(!restarting)window.trackReferenceEvent?.('reference_open',{card_id:card.id});
     document.title = `${card.name} · Criterios de referencia`;
     $('#detail-print').addEventListener('click',() => {
       saveDetailReading();
@@ -873,7 +892,7 @@ if (!mountDocumentScreen()) (() => {
     state[key]='';state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);
   }
   function attachEvents() {
-    $('#search').addEventListener('input',event=>{const hadQuery=Boolean(norm(state.query));state.query=event.target.value;if(!hadQuery&&norm(state.query))state.sort='relevance';state.visible=PAGE_SIZE;clearTimeout(state.debounce);state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);});
+    $('#search').addEventListener('input',event=>{const hadQuery=Boolean(norm(state.query));state.query=event.target.value;measureSearch();if(!hadQuery&&norm(state.query))state.sort='relevance';state.visible=PAGE_SIZE;clearTimeout(state.debounce);state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);});
     $('#clear-search').addEventListener('click',()=>{state.query='';state.visible=PAGE_SIZE;$('#search').value='';renderCatalog();saveCatalog(0);$('#search').focus();});
     for(const [id,key] of [['specialty-filter','specialty'],['scope-filter','scope'],['priority-filter','priority'],['source-filter','source'],['sort-order','sort']]) $('#'+id).addEventListener('change',event=>{state[key]=event.target.value;state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);});
     $('#source-preference').addEventListener('change',event=>{
@@ -886,7 +905,7 @@ if (!mountDocumentScreen()) (() => {
     $('#empty-remove-limits').addEventListener('click',()=>{state.source='';removeFilter('scope');});
     $('#empty-remove-source').addEventListener('click',()=>removeFilter('source'));
     $('#empty-suggestion').addEventListener('click',event=>{
-      state.query=event.currentTarget.value;state.sort='relevance';state.visible=PAGE_SIZE;
+      state.query=event.currentTarget.value;measureSearch();state.sort='relevance';state.visible=PAGE_SIZE;
       renderCatalog();saveCatalog(0);
     });
     $('#filter-toggle').addEventListener('click',()=>{state.filtersOpen=!state.filtersOpen;syncControls();saveCatalog();});
@@ -896,7 +915,7 @@ if (!mountDocumentScreen()) (() => {
     $('#empty-remove-priority').addEventListener('click',()=>removeFilter('priority'));
     $('#empty-reset').addEventListener('click',()=>{state.mode='all';resetFilters();});
     $('#load-more').addEventListener('click',()=>{state.visible+=PAGE_SIZE;renderCatalog(true);saveCatalog(window.scrollY);});
-    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented){saveCatalog(window.scrollY);state.navigatingFromCatalog=true;}});
+    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented){state.finalizeSearch?.();saveCatalog(window.scrollY);state.navigatingFromCatalog=true;}});
     document.addEventListener('click',event=>{
       const sourceChoice=event.target.closest('[data-source-choice]');
       const plainClick=!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented;

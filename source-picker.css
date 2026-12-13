@@ -1,0 +1,101 @@
+/* El orden elegido es independiente de los filtros que sí restringen el catálogo. */
+@media screen {
+  .source-preference{
+    display:flex;flex-wrap:wrap;gap:6px 13px;align-items:center;
+    color:white;font-size:14px;margin-top:14px
+  }
+  .source-preference label,.document-switcher label{font-weight:650}
+  .source-preference select,.document-switcher select{
+    min-width:0;max-width:100%;min-height:44px;font:inherit;color:var(--ink);background:var(--paper);
+    border:1px solid var(--ap-border,var(--line));border-radius:8px;padding:8px;text-overflow:ellipsis
+  }
+  .source-preference select{width:225px}
+  #preference-help{font-size:13px;line-height:1.4}
+  .match-note,.match-label,.other-scope,.preference-missing,.filter-summary{
+    color:var(--teal);font-size:14px;line-height:1.5;margin:0 0 8px
+  }
+  .match-note{background:var(--teal-pale);border-radius:8px;padding:9px 12px;margin-bottom:14px}
+  .match-label{display:inline-block;font-size:13px;font-weight:650}
+  .other-scope,.preference-missing{background:var(--amber-pale);color:var(--amber);padding:7px 10px;border-radius:6px}
+  .topic-sources:is(.source-choice-required,.document-switcher){
+    background:var(--teal-pale);color:var(--ink);border-color:var(--ap-border,var(--line));padding:17px;
+    font-size:15px;line-height:1.45;overflow-wrap:anywhere
+  }
+  .topic-sources.source-choice-required{border-top-color:var(--teal)}
+  .topic-sources .topic-intro h2{margin:0 0 3px}
+  .topic-sources .topic-intro p{color:var(--ink);line-height:1.5;margin-bottom:12px}
+  .source-options.picks-1{grid-template-columns:minmax(0,1fr)}
+  .source-options.picks-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .source-options .source-choice.source-pick{
+    display:flex;flex-direction:column;gap:4px;align-items:flex-start;
+    color:var(--ink);background:var(--paper);padding:14px;border-color:var(--ap-border,var(--line));
+    box-shadow:var(--shadow);min-width:0
+  }
+  .source-options .source-pick:is(:hover,.via-link,.is-selected){
+    border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)
+  }
+  .source-choice.source-pick>strong{color:var(--navy);font-size:16px;line-height:1.35}
+  .source-choice.source-pick>span.source-choice-label{color:var(--teal);letter-spacing:.5px;margin:0}
+  .source-choice.source-pick>span:not(.source-choice-label){font-size:14px;line-height:1.4;color:var(--ink);margin:0}
+  .source-choice.source-pick>span.shared-document{font-size:13px;font-weight:700;background:var(--teal-pale);color:var(--teal);border-radius:4px;padding:3px 7px}
+  .source-choice.source-pick>span.pick-meta{font-size:13px;color:var(--ap-muted,var(--muted));padding-bottom:6px}
+  .source-pick .pick-validity{display:block}
+  .source-pick .pick-warning{color:var(--amber);display:block;font-weight:600}
+  .source-choice.source-pick>span.source-choice-action{
+    display:inline-flex;align-items:center;gap:6px;justify-content:center;
+    background:var(--teal-pale);border-radius:6px;font-size:14px;margin-top:auto;padding:8px 10px
+  }
+  .source-choice.source-pick.is-selected>span.source-choice-action>svg{display:none}
+  .document-switcher{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .document-switcher select{width:100%}
+  .document-switcher p,.source-contrast p{margin-bottom:0;font-size:14px;line-height:1.55}
+  .topic-sources :is(.outside-filter,.document-comparison,.comparison-part)>summary{
+    color:var(--teal);cursor:pointer;min-height:44px;padding:11px 0;line-height:1.45;font-weight:650;font-size:15px
+  }
+  .outside-filter,.source-choice-required>.document-comparison{margin-top:6px}
+  .source-contrast .topic-note{font-size:15px;margin-bottom:8px}
+  .comparison-columns{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .comparison-columns.compare-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .comparison-column{min-width:0;background:var(--paper);color:var(--ink);border-radius:8px;border:1px solid var(--line);padding:15px;font-size:15px;line-height:1.55}
+  .comparison-column h3{font-size:17px;line-height:1.4;color:var(--navy);margin:0}
+  .comparison-column .comparison-field,.comparison-column .scope-general{margin-top:10px}
+  .comparison-column .comparison-field b{display:block;color:var(--navy)}
+  .comparison-part{border-top:1px solid var(--line)}
+  .comparison-part ul{margin:0;padding-left:1.15em}
+  .comparison-part li{margin-bottom:8px}
+  .comparison-pages{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .comparison-page{padding:10px;min-height:44px;background:var(--teal-pale);border-radius:6px;font-weight:600}
+  html:is([data-reading=large],[data-reading=larger]) :is(.comparison-column,.source-contrast p,.topic-sources summary,.other-scope,.preference-missing,.document-switcher select,.document-switcher p){
+    font-size:var(--ap-sample,18px);line-height:1.55
+  }
+  @media(max-width:875px){
+    .source-options:is(.picks-1,.picks-2,.picks-3),.comparison-columns,.comparison-columns.compare-3{grid-template-columns:minmax(0,1fr)}
+    .source-options .source-choice.source-pick{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;padding:10px 12px
+    }
+    .source-choice.source-pick>*{grid-column:1}
+    .source-choice.source-pick>span.source-choice-action{
+      grid-row:1 / 6;grid-column:2;align-self:center;flex-direction:column;gap:1px;
+      font-size:13px;padding:8px;margin:0;max-width:62px;text-align:center
+    }
+    .source-choice.source-pick>span.pick-meta{padding:0}
+    .source-choice.source-pick>strong{font-size:15px}
+  }
+  @media(max-width:600px){
+    .source-preference{gap:6px 8px;font-size:13px;margin-top:10px}
+    .source-preference select{flex:1 1 145px;width:auto;font-size:16px;padding:6px}
+    #preference-help{width:100%}
+    .detail-screen:has(.source-choice-required) .detail-topbar{margin:0 0 6px}
+    .detail-screen:has(.source-choice-required) .detail-title-row{margin:0 0 10px;padding-bottom:6px}
+    .detail-screen:has(.source-choice-required) .detail-specialty{margin-bottom:4px}
+    .topic-sources:is(.source-choice-required,.document-switcher){padding:10px}
+    .topic-sources .topic-intro h2{font-size:17px}
+    .source-options{gap:7px}
+    .document-switcher select{font-size:16px}
+    .comparison-column{padding:12px}
+  }
+  @media(max-width:359px){
+    .source-options .source-choice.source-pick{grid-template-columns:minmax(0,1fr);padding:9px}
+    .source-choice.source-pick>span.source-choice-action{grid-column:1;grid-row:auto;flex-direction:row;max-width:none;justify-self:start;gap:6px;padding:3px 7px}
+  }
+}

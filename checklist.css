@@ -1,0 +1,10 @@
+.review-controls {display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:12px 0 0}
+.review-controls .button {font-size:14px; min-height:44px; white-space:normal; overflow-wrap:anywhere}
+.previous-review {display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:1 1 24rem}
+.previous-review p {font-size:14px; line-height:1.42; margin:0; color:var(--ink); flex:1 1 16rem}
+.previous-review[hidden] {display:none}
+@media(max-width:560px) {
+  .review-controls .button {width:100%}
+  .previous-review {gap:8px}
+}
+@media print { .review-controls {display:none} }

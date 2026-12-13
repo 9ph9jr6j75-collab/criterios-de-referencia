@@ -3,7 +3,7 @@ import {mountDocumentScreen} from './document-screen.js';
 import {shareCard} from './share-card.js';
 import {printCard} from './print-session.js';
 import {checklistEntries} from './print.js';
-import {guideStorageKey, mountReferralGuide} from './referral-guide.js';
+import {mountReferralGuide} from './referral-guide.js';
 import {edusGuidanceForCard} from './edus-guidance.js';
 import {reviewBuckets,reviewSupplements} from './review-content.js';
 import {createTopicIndex, orderDocuments, groupResults, uniqueTopicCount, isCatalogCard, specialtyGeneralRequirements, generalRequirementsForCard, specificRequirementsForCard, generalRequirementsCoverage, showSpecialtyGeneralAccess, includeGeneralSearchResult, orderCatalogTopics} from './catalog.js';
@@ -21,17 +21,43 @@ if (!mountDocumentScreen()) (() => {
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const arr = value => Array.isArray(value) ? value.filter(x => x !== null && x !== undefined) : value ? [value] : [];
   const textOf = value => typeof value === 'object' && value ? String(value.text ?? value.label ?? '') : String(value ?? '');
-  const safeRead = (storage, key, fallback) => { try { const value = storage.getItem(key); return value === null ? fallback : JSON.parse(value); } catch { return fallback; } };
-  const safeWrite = (storage, key, value) => { try { storage.setItem(key, JSON.stringify(value)); } catch { /* La app sigue operativa si el navegador no permite almacenamiento. */ } };
+  // Algunos navegadores bloquean incluso el acceso a window.localStorage.
+  // En ese caso la memoria solo dura mientras siga abierta esta página.
+  const storageAccess = name => {
+    const memory=new Map();
+    return {
+      getItem(key) {
+        if(memory.has(key))return memory.get(key);
+        try { return window[name].getItem(key); } catch { return null; }
+      },
+      setItem(key,value) {
+        try { window[name].setItem(key,value); memory.delete(key); }
+        catch { memory.set(key,value); }
+      }
+    };
+  };
+  const localStorage=storageAccess('localStorage'),sessionStorage=storageAccess('sessionStorage');
+  const safeRead = (storage, key, fallback) => {
+    try {
+      const value=JSON.parse(storage.getItem(key));
+      if(value===null||Array.isArray(fallback)&&!Array.isArray(value))return fallback;
+      return value;
+    } catch { return fallback; }
+  };
+  const safeWrite = (storage, key, value) => { try { storage.setItem(key, JSON.stringify(value)); } catch { /* Valor no serializable. */ } };
   const saved = safeRead(sessionStorage, `${STORE}:catalog`, {});
+  const preferredSource = safeRead(localStorage,`${STORE}:source-order`,'');
   const state = {
+    preferred: ['national','regional','htfc'].includes(preferredSource) ? preferredSource : '',
+    directHash: window.ReferenceDocumentEntry?.kind==='card' ? location.hash : '',
     cards: [], topics: [], topicIndex: null, sources: [], sourceMap: new Map(), index: new Map(), filtered: [], visible: Math.max(PAGE_SIZE,Number(saved.visible)||PAGE_SIZE),
     favorites: new Set(safeRead(localStorage, `${STORE}:favorites`, [])),
     recent: safeRead(localStorage, `${STORE}:recent`, []),
     pendingDocumentChoice: '',
+    review: null, previousReview: null, returnReview: null,
     query: saved.query || '', specialty: saved.specialty || '', scope: saved.scope || '',
     priority: saved.priority || '', source: saved.source || '', mode: saved.mode || 'all',
-    sort: saved.sort || (norm(saved.query)?'relevance':'name'), filtersOpen: saved.filtersOpen !== false,
+    sort: saved.sort || (norm(saved.query)?'relevance':'name'), filtersOpen: saved.filtersOpen === true,
     scroll: Number(saved.scroll) || 0, ready: false, currentId: '', detailTab: 'summary',
     lastScreen: '', debounce: 0, toastTimer: 0, navigatingFromCatalog: false
   };
@@ -146,6 +172,8 @@ if (!mountDocumentScreen()) (() => {
     $('#source-filter').value = state.source; $('#sort-order').value = state.sort;
     $('#filter-toggle').setAttribute('aria-expanded', String(state.filtersOpen));
     $('#filter-fields').hidden = !state.filtersOpen;
+    $('.source-coverage').hidden = !state.filtersOpen;
+    $('#source-preference').value = state.preferred || '';
     $('#clear-search').hidden = !state.query;
     $$('[data-list-mode]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.listMode === state.mode)));
   }
@@ -164,11 +192,39 @@ if (!mountDocumentScreen()) (() => {
     const topic=state.topicIndex.byCard.get(card.id);
     const aliases = norm([...arr(card.aliases),topic?.name,...(topic?.cards||[]).map(member=>member.name)].join(' '));
     const full = norm([card.name,specialty,aliases,card.priority,...arr(card.criteria).map(textOf),...arr(card.studies).map(textOf),...arr(card.prior).map(textOf),...arr(card.notes).map(textOf),card.fullText,card.context].filter(Boolean).join(' '));
-    return {title,specialty,aliases,full};
+    const heading = norm(topic?.name || card.name);
+    const words = new Set(full.split(' '));
+    // Las siglas se indexan como palabras. "erc" en "comercio" no es un diagnóstico.
+    const abbreviate = text => text
+      .replace(/\benfermedad renal cronica\b/g, 'erc')
+      .replace(/\bhipertension arterial\b/g, 'hta')
+      .replace(/\bdiabetes(?: mellitus)? (?:tipo )?(?:2|ii)\b/g, 'dm2');
+    for(const word of abbreviate(full).split(' ')) if(['erc','hta','dm2'].includes(word))words.add(word);
+    const shortHeading=abbreviate(heading);
+    return {title,heading,shortHeading,specialty,aliases,full,words};
   }
   function filterCards(overrides = {}) {
     const selected = {...state,...overrides};
-    const query = norm(selected.query), tokens = query.split(' ').filter(Boolean);
+    const query = norm(selected.query);
+    const expanded = query.replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
+      .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
+      .replace(/\bpresion (?:arterial )?alta\b/g,'hipertension');
+    const searches = [...new Set([expanded,query])].map(value=>({value,tokens:value.split(' ').filter(Boolean)}));
+    const exactWord = new Set(['erc','hta','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg']);
+    const matches=(idx,t)=>exactWord.has(t) ? idx.words.has(t) : idx.full.includes(t);
+    const scores = new Map();
+    const scoreMatch=(index,search)=>{
+      const {tokens,value}=search;
+      if(!tokens.every(t=>matches(index,t)))return null;
+      const headings=[index.heading,index.title,index.shortHeading];
+      const exact=headings.includes(value);
+      const direct=exact||headings.some(title=>tokens.every(t=>exactWord.has(t)?title.split(' ').includes(t):title.includes(t)));
+      const titleScore=exact?1200:headings.some(title=>title.startsWith(value))?900:direct?750:0;
+      // Distinguir una coincidencia de título de una mención incidental en el cuerpo.
+      const kind=direct?'title':tokens.every(t=>index.aliases.includes(t))?'alias':tokens.every(t=>index.specialty.includes(t))?'specialty':'body';
+      const score=titleScore+(kind==='alias'?400:kind==='specialty'?350:0)+tokens.reduce((n,t)=>n+(index.title.includes(t)?40:0)+(index.aliases.includes(t)?25:0)+(index.specialty.includes(t)?18:0),0);
+      return {score,kind,expansion:value===query?'':value};
+    };
     const pinnedIds=new Set(showSpecialtyGeneralAccess(selected)?specialtyGeneralRequirements(selected.cards,selected,selected.sourceMap).map(card=>card.id):[]);
     const recentOrder = new Map(selected.recent.map((id,i) => [id,i]));
     const favoriteTopics=new Set([...selected.favorites].filter(id=>selected.cards.some(card=>card.id===id&&isCatalogCard(card))).map(id=>selected.topicIndex.byCard.get(id)?.id));
@@ -184,33 +240,43 @@ if (!mountDocumentScreen()) (() => {
       if (selected.source && card.sourceId !== selected.source) return false;
       if (selected.priority && cardPriorityType(card) !== selected.priority && !(cardPriorityType(card) === 'mixed' && (selected.priority === 'urgent' ? /urgenc|emergenc|inmediat/ : selected.priority === 'priority' ? /prioridad|prioritari|preferent/ : /cupo|ordinari|rutina|rutinari/).test(norm(card.priority)))) return false;
       const idx = selected.index.get(card.id);
-      return !query || tokens.every(t => idx.full.includes(t));
+      if(!query)return true;
+      const best=searches.map(search=>scoreMatch(idx,search)).filter(Boolean).sort((a,b)=>b.score-a.score)[0];
+      if(best)scores.set(card.id,best);
+      return Boolean(best);
     });
-    const scores = new Map();
-    if (tokens.length) for (const card of cards) {
-      const idx = selected.index.get(card.id);
-      scores.set(card.id, (idx.title === query ? 1000 : 0) + (idx.title.startsWith(query) ? 300 : 0) + (idx.title.includes(query) ? 200 : 0) + tokens.reduce((score,t) => score+(idx.title.includes(t)?45:0)+(idx.aliases.includes(t)?30:0)+(idx.specialty.includes(t)?20:0),0));
-    }
     cards.sort((a,b) => {
       if (selected.mode === 'recent') return recentOrder.get(a.id) - recentOrder.get(b.id);
-      if (selected.sort === 'relevance' && query) return (scores.get(b.id)-scores.get(a.id)) || a.name.localeCompare(b.name,'es');
+      if (selected.sort === 'relevance' && query) return (scores.get(b.id).score-scores.get(a.id).score) || a.name.localeCompare(b.name,'es');
       if (selected.sort === 'name') return a.name.localeCompare(b.name,'es') || a.specialty.localeCompare(b.specialty,'es');
       return a.specialty.localeCompare(b.specialty,'es') || a.name.localeCompare(b.name,'es') || a.sourceId.localeCompare(b.sourceId,'es');
     });
-    return orderCatalogTopics(groupResults(cards,selected.topicIndex,selected.sourceMap,selected.mode==='recent'),selected);
+    const grouped=groupResults(cards,selected.topicIndex,selected.sourceMap,selected.mode==='recent');
+    if(query)for(const hit of grouped){
+      hit.match=hit.matchingCards.map(member=>scores.get(member.id)).sort((a,b)=>b.score-a.score)[0];
+    }
+    return orderCatalogTopics(grouped,selected);
   }
   function cardHTML(card) {
-    const topic=card.topic, members=state.source?card.matchingCards:card.allCards, multiple=members.length>1;
+    const topic=card.topic;
+    const members=state.source?card.matchingCards:state.scope?card.allCards.filter(item=>scopeType(item)===state.scope):card.allCards;
+    const multiple=members.length>1;
+    const matchLabel=card.match?.kind==='body'?'Mención en el texto':card.match?.kind==='specialty'?'Coincide con la especialidad':'';
+    const preferred=state.preferred;
+    const inOrder=member=>preferred==='htfc'?['R02','R03'].includes(member.sourceId):scopeType(member)===preferred;
+    const hasPreferred=!preferred||members.some(inOrder);
+    const noPreferred=hasPreferred||state.source||state.scope?'':preferred==='national'?'Este tema solo tiene fuentes regionales o de servicio.':preferred==='regional'?'Este tema solo tiene fuentes nacionales.':'Sin fuente propia del Hospital Tony Facio para este tema.';
+    const ids=[...new Set([...members].sort((a,b)=>Number(inOrder(b))-Number(inOrder(a))).map(m=>m.sourceId))];
     const source = sourceFor(card), priority = cardPriorityType(card);
     const coverage=generalRequirementsCoverage(card.matchingCards,state.cards);
     const favoriteId=card.allCards.find(member=>state.favorites.has(member.id))?.id, favorite=Boolean(favoriteId);
-    const excerpt = multiple ? 'Seleccione el documento según el destino de su referencia. Cada fuente conserva sus propios criterios.' : card.context || textOf(arr(card.criteria)[0]) || textOf(arr(card.prior)[0]) || shortText(card.fullText);
+    const excerpt = multiple ? [...new Set(ids.map(id=>id==='R01'?'Guía regional':['R02','R03'].includes(id)?'Hospital Tony Facio':'Nacional CCSS'))].join(' · ') : card.context || textOf(arr(card.criteria)[0]) || textOf(arr(card.prior)[0]) || shortText(card.fullText);
     const sourceCount=new Set(members.map(member=>member.sourceId)).size;
     const matchedCount=card.matchingCards.length;
     const label=sourceCount>1?`${sourceCount} documentos`:`${members.length} apartados`;
     const priorityLabel = priority === 'urgent' ? 'Urgencias' : priority === 'priority' ? 'Atención prioritaria' : priority === 'routine' ? 'A cupo' : priority === 'mixed' ? 'Ver prioridad según el caso' : '';
     const badges=multiple?`<span class="badge">${label}</span><span class="badge badge-review">Elegir documento</span>`:`${statusBadge(source,card)}${priorityLabel ? `<span class="badge badge-${priority}">${priorityLabel}</span>`:''}`;
-    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">Una entrada para este tema. ${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Los documentos se consultan por separado.'}</p>`:''}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc([...new Set(members.map(member=>member.sourceId))].join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
+    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${matchLabel?`<span class="match-label">${esc(matchLabel)}</span>`:''}${noPreferred?`<p class="other-scope">${esc(noPreferred)}</p>`:''}${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Los documentos se consultan por separado.'}</p>`:''}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc(ids.join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
   }
   function renderSpecialtyGeneral(cards) {
     const panel=$('#specialty-general');
@@ -234,6 +300,38 @@ if (!mountDocumentScreen()) (() => {
     renderSpecialtyGeneral(general);
     $('#result-count').textContent = general.length?`${count.toLocaleString('es-CR')} ${count===1?'tema':'temas'} · ${general.length} ${general.length===1?'documento de requisitos generales':'documentos de requisitos generales'}`:count === 1 ? '1 tema disponible' : `${count.toLocaleString('es-CR')} temas${count !== total ? ' encontrados' : ' disponibles'}`;
     $('#empty-state').hidden = count > 0; grid.hidden = count === 0;
+    const expansion=state.filtered.find(item=>item.match?.expansion)?.match?.expansion?.replace(/\bhipertension\b/g,'hipertensión');
+    $('#match-note').hidden=!expansion;
+    $('#match-note').textContent=expansion?'También se buscaron coincidencias con «'+expansion+'».':'';
+    const otherScopes=!count && state.scope ? filterCards({scope:''}) : [];
+    const otherSources=!count && state.source ? filterCards({source:''}) : [];
+    const otherDocuments=!count&&state.source&&state.scope&&!otherScopes.length&&!otherSources.length
+      ? filterCards({scope:'',source:''}) : [];
+    const countText=n=>n+' '+(n===1?'tema':'temas');
+    $('#empty-remove-limits').hidden=!otherDocuments.length;
+    $('#empty-remove-limits').textContent='Quitar ambos filtros y ver '+countText(otherDocuments.length);
+    $('#empty-remove-scope').hidden=!otherScopes.length;
+    $('#empty-remove-scope').textContent='Ver '+countText(otherScopes.length)+(state.scope==='national'?(otherScopes.length===1?' regional o de servicio':' regionales o de servicio'):state.scope==='regional'?(otherScopes.length===1?' nacional':' nacionales'):' de otros alcances');
+    $('#empty-remove-source').hidden=!otherSources.length;
+    $('#empty-remove-source').textContent='Ver '+countText(otherSources.length)+' de otros documentos';
+    // Sugerir, sin cambiar la búsqueda, un título a una edición de distancia.
+    const typed=norm(state.query);
+    let suggestion='';
+    if(!count&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&/^[a-z]{5,24}$/.test(typed)){
+      const oneEdit=(a,b)=>{
+        if(Math.abs(a.length-b.length)>1||a===b)return false;
+        if(a.length<b.length)[a,b]=[b,a];
+        let i=0;
+        while(i<b.length&&a[i]===b[i])i++;
+        if(a.length>b.length)return a.slice(i+1)===b.slice(i);
+        return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+      };
+      const candidate=filterCards({query:''}).find(hit=>oneEdit(typed,norm(hit.topic.name)));
+      if(candidate)suggestion=candidate.topic.name;
+    }
+    $('#empty-suggestion').hidden=!suggestion;
+    $('#empty-suggestion').value=suggestion;
+    $('#empty-suggestion').textContent='Buscar «'+suggestion+'»';
     const priorityLabels={urgent:'Urgencias',priority:'Consulta prioritaria',routine:'Consulta a cupo'};
     const withoutPriority=!count&&state.priority?filterCards({priority:''}).length:0;
     $('#empty-remove-priority').hidden=!withoutPriority;
@@ -247,6 +345,13 @@ if (!mountDocumentScreen()) (() => {
     } else {
       $('#empty-title').textContent = [state.specialty,state.scope,state.priority,state.source].some(Boolean)?'No hay temas con estos filtros':'No encontramos esa búsqueda';
       $('#empty-copy').textContent = withoutPriority?`El filtro ${priorityLabels[state.priority]} está activo. Al quitarlo ${withoutPriority===1?'aparece':'aparecen'} ${withoutPriority} ${withoutPriority===1?'tema':'temas'}; se conservan la búsqueda y los demás filtros. Las fichas sin prioridad explícita no aparecen al filtrar por tipo de atención.`:state.query.trim()?`La búsqueda requiere que coincidan todas las palabras${state.specialty?` dentro de ${state.specialty}`:''}. Pruebe con un término más corto o quite algún filtro.${general.length?' Los requisitos generales de la especialidad siguen disponibles arriba; el resultado de cero corresponde a las fichas específicas.':''} Una ausencia en el catálogo no determina que la referencia no corresponda.`:'Pruebe con otro término o quite algún filtro. Una ausencia en el catálogo no determina que la referencia no corresponda.';
+    }
+    if(otherDocuments.length){
+      $('#empty-copy').textContent='Hay coincidencias al quitar los filtros de alcance y documento. La búsqueda y los demás filtros se conservan.';
+    }else if(otherScopes.length||otherSources.length){
+      $('#empty-copy').textContent=otherScopes.length
+        ? 'El alcance seleccionado oculta resultados. Puede consultarlos sin perder su búsqueda ni los demás filtros.'
+        : 'Hay resultados en otros documentos. Puede quitar solo el filtro de documento.';
     }
     $('#load-more').hidden = count <= state.visible;
     $('#load-more').textContent = `Mostrar ${Math.min(PAGE_SIZE,count-state.visible)} criterios más`;
@@ -274,16 +379,48 @@ if (!mountDocumentScreen()) (() => {
     button.classList.toggle('is-favorite',favorite);button.setAttribute('aria-pressed',String(favorite));
     button.setAttribute('aria-label',favorite?'Quitar de favoritas':'Guardar en favoritas');button.title=favorite?'Quitar de favoritas':'Guardar en favoritas';
   }
-  function getChecked(id) {
+  // Los grupos de requisitos se reutilizan, pero una marca solo pertenece a
+  // la ficha, fuente y revisión que el usuario abrió. No se leen las antiguas
+  // claves compartidas de la especialidad, ni se recuperan marcas por defecto.
+  function startReview(card,restoreReading) {
+    const key = `${STORE}:review-v2:${VERSION}:${card.sourceId}:${card.id}`;
+    const valid = item => item?.key===key && item.cardId===card.id &&
+      item.groups && typeof item.groups==='object' && Object.values(item.groups).every(Array.isArray) &&
+      item.guide && typeof item.guide==='object';
+    const previous = safeRead(sessionStorage,key,null);
+    const draft = valid(previous) ? previous : null;
+    const snapshot = restoreReading && valid(state.returnReview) ? state.returnReview : null;
+    state.returnReview = null;
+    state.review = snapshot || {key,cardId:card.id,groups:{},guide:{}};
+    state.previousReview = snapshot ? null : draft;
+  }
+  function saveReview() {
+    const review = state.review;
+    const changed = review.guide.route || review.guide.checked?.length ||
+      Object.values(review.groups).some(ids=>ids.length);
+    safeWrite(sessionStorage,review.key,changed ? review : null);
+    state.previousReview = null;
+    const notice = $('#previous-review');
+    if(notice)notice.hidden = true;
+  }
+  function reviewControls(card) {
+    const draft = state.previousReview;
+    const hint = draft ? `<div id="previous-review" class="previous-review">
+      <p>La ficha está en blanco. Hay una revisión anterior de ${esc(card.sourceId)} en esta pestaña. Si marca una casilla${card.referralGuide?.routes?.length>1 ? ' o elige una ruta' : ''}, la reemplazará.</p>
+      <button type="button" class="button button-primary" id="resume-review">Continuar esta revisión</button></div>` : '';
+    return `<div class="review-controls no-print">${hint}
+      <button type="button" id="new-review" class="button button-secondary">Nueva referencia</button></div>`;
+  }
+  function getChecked(id,owner) {
     const card=state.cards.find(item=>item.id===id);
-    if(!card)return new Set();
-    return new Set(checklistEntries(card,safeRead(sessionStorage, `${STORE}:checks:${id}`, [])).filter(entry=>entry.reviewed).map(entry=>entry.id));
+    if(!card || !state.review || state.review.cardId!==owner)return new Set();
+    return new Set(checklistEntries(card,state.review.groups[id] || []).filter(entry=>entry.reviewed).map(entry=>entry.id));
   }
   function checklist(card) {
     return arr(card.checklist).map((entry,index) => typeof entry === 'string' ? {id:`c${index+1}`,text:entry,requirement:'source'} : {...entry,id:entry.id || `c${index+1}`,text:entry.text || entry.label || ''}).filter(entry => entry.text);
   }
   function reviewGroups(card) {
-    return [...generalRequirementsForCard(card,state.cards).map(item=>({card:item,general:true})),{card:specificRequirementsForCard(card),general:false}].map(group=>({...group,entries:checklist(group.card),checked:getChecked(group.card.id)}));
+    return [...generalRequirementsForCard(card,state.cards).map(item=>({card:item,general:true})),{card:specificRequirementsForCard(card),general:false}].map(group=>({...group,entries:checklist(group.card),checked:getChecked(group.card.id,card.id)}));
   }
   function edusGuidanceHTML(card) {
     const guidance=edusGuidanceForCard(card,state.cards);
@@ -312,7 +449,7 @@ if (!mountDocumentScreen()) (() => {
       const extraScope=group.general&&group.card.applicability&&String(group.card.applicability).trim()!==String(card.applicability||'').trim()?`<div class="document-status-note"><strong>Alcance de estos requisitos.</strong> ${esc(group.card.applicability)}</div>`:'';
       return `<section class="checklist-group" data-review-card="${esc(group.card.id)}">${heading?`<h3 class="checklist-group-title">${esc(heading)}</h3>${reviewPageLinksHTML(group.card)}`:''}${extraScope}${buckets.map(bucket=>`<div class="review-bucket">${group.general?(buckets.length>1?`<h4 class="review-subtitle">${esc(bucket.title)}</h4>`:''):`<h3 class="checklist-group-title">${esc(bucket.title)}</h3>${reviewPageLinksHTML(group.card)}`}${bucket.entries.map(entry=>itemHTML(entry,group)).join('')}</div>`).join('')}${!buckets.length&&!group.general?`<h3 class="checklist-group-title">Criterios de esta ficha</h3>${reviewPageLinksHTML(group.card)}`:''}${reviewSupplementsHTML(group.card,{representedTexts,hasGeneral})}</section>`;
     };
-    return `<section class="checklist-panel" aria-labelledby="checklist-title"><div class="checklist-header"><p class="checklist-eyebrow">Antes de enviar</p><h2 id="checklist-title">Revise su referencia</h2><p>${hasGeneral?'Revise primero los requisitos generales y después los criterios de esta ficha.':'Compruebe los elementos de esta ficha.'} Las casillas indican aspectos revisados; los criterios se aplican según el caso. Fuente <strong>${esc(card.sourceId)}</strong>.</p></div><div class="checklist-progress"><div class="progress-caption"><span id="check-progress-label"></span><strong id="check-pending-label"></strong></div><div class="progress-track" role="progressbar" aria-label="Casillas revisadas" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="0"><span id="check-progress-bar"></span></div></div>${edusGuidanceHTML(card)}<div class="checklist-items">${groups.map(groupHTML).join('')}</div><div class="checklist-actions no-print"><button type="button" class="button button-primary" id="copy-reference">${icon('copy')}Copiar esquema de referencia</button><button type="button" class="button button-secondary" id="copy-missing">${icon('copy')}Copiar elementos por revisar</button><p class="checklist-footnote">${hasGeneral?'La revisión incluye los requisitos generales y los específicos de esta fuente. ':''}Las marcas no certifican pertinencia clínica. Se conservan en esta sesión. La app no recibe datos de pacientes.</p><div class="checklist-reset"><button type="button" id="reset-checklist">Desmarcar todas las casillas</button></div></div></section>`;
+    return `<section class="checklist-panel" aria-labelledby="checklist-title"><div class="checklist-header"><p class="checklist-eyebrow">Antes de enviar</p><h2 id="checklist-title">Revise su referencia</h2><p>${hasGeneral?'Revise primero los requisitos generales y después los criterios de esta ficha.':'Compruebe los elementos de esta ficha.'} Las casillas indican aspectos revisados; los criterios se aplican según el caso. Fuente <strong>${esc(card.sourceId)}</strong>.</p>${reviewControls(card)}</div><div class="checklist-progress"><div class="progress-caption"><span id="check-progress-label"></span><strong id="check-pending-label"></strong></div><div class="progress-track" role="progressbar" aria-label="Casillas revisadas" aria-valuemin="0" aria-valuemax="${total || 1}" aria-valuenow="0"><span id="check-progress-bar"></span></div></div>${edusGuidanceHTML(card)}<div class="checklist-items">${groups.map(groupHTML).join('')}</div><div class="checklist-actions no-print"><button type="button" class="button button-primary" id="copy-reference">${icon('copy')}Copiar esquema de referencia</button><button type="button" class="button button-secondary" id="copy-missing">${icon('copy')}Copiar elementos por revisar</button><p class="checklist-footnote">${hasGeneral?'La revisión incluye los requisitos generales y los específicos de esta fuente. ':''}Las marcas indican qué revisó. Puede retomar la última revisión de esta ficha en la misma pestaña. La app no recibe datos de pacientes.</p><div class="checklist-reset"><button type="button" id="reset-checklist">Desmarcar todas las casillas</button></div></div></section>`;
   }
   function updateChecklist(card) {
     if (!$('#check-progress-label')) return;
@@ -355,25 +492,107 @@ if (!mountDocumentScreen()) (() => {
     const hash='#ficha/'+encodeURIComponent(id);
     if(location.hash===hash)handleRoute();else location.hash=hash;
   }
-  function topicSourcesHTML(topic,card,choosing=false) {
+  function topicSourcesHTML(topic,card,choosing=false,fromCatalog=false,shared=false) {
     if(!topic)return '';
-    const ordered=orderDocuments(topic.cards,state.sourceMap);
-    if(ordered.length<2)return '';
+    const all=orderDocuments(topic.cards,state.sourceMap);
+    if(all.length<2)return '';
+    const scope=fromCatalog?state.scope:'',specific=fromCatalog?state.source:'';
+    const matchesFilter=item=>(!scope||scopeType(item)===scope)&&(!specific||item.sourceId===specific);
+    const byDestination=item=>state.preferred==='htfc'?['R02','R03'].includes(item.sourceId):scopeType(item)===state.preferred;
+    const labelById={
+      R01:'Guía regional Huetar Atlántica',R02:'Neurología del Hospital Tony Facio',R03:'Oftalmología del Hospital Tony Facio',
+      N01:'Lineamiento de Cardiología',N05:'Criterios de Pediatría',N09:'Lineamiento de catarata',
+      N12:'Protocolo de hipertensión',N14:'Lineamiento de Medicina Familiar',
+      N16:'Rinitis alérgica en niños y niñas',N23:'Asma en la edad pediátrica'
+    };
+    const sourceLabel=item=>{
+      const s=sourceFor(item);
+      return labelById[s.id]||s.shortLabel||s.tema||s.titulo;
+    };
+    const scopeLabel=item=>scopeType(item)==='national'?'Nacional CCSS':scopeType(item)==='unverified'?'Procedencia por documentar':'Regional / servicio';
+    const ordered=all.sort((a,b)=>
+      (shared?Number(b.id===card.id)-Number(a.id===card.id):0)||
+      Number(matchesFilter(b))-Number(matchesFilter(a))||
+      Number(byDestination(b))-Number(byDestination(a))
+    );
     const sourceCount=new Set(ordered.map(item=>item.sourceId)).size;
-    const comparisonLabel=sourceCount>1?`${sourceCount} documentos para este tema`:`${ordered.length} apartados del mismo documento`;
+    const sections=ordered.length!==sourceCount;
+    const summary=sourceCount+' documentos'+(sections?' · '+ordered.length+' apartados':'');
     const option=item=>{
       const source=sourceFor(item),selected=!choosing&&item.id===card.id;
-      const scope=scopeType(item),label=scope==='national'?'Nacional CCSS':scope==='unverified'?'Procedencia por documentar':'Regional / servicio';
-      const included=generalRequirementsCoverage([item],state.cards).label;
-      const limits=[source.approvalNote,source.limites,source.derivativeNotice].filter(Boolean);
-      return `<a class="source-choice${selected?' is-selected':''}${scope==='unverified'?' source-choice-unverified':''}" href="#ficha/${encodeURIComponent(item.id)}" data-source-choice="${esc(item.id)}" ${selected?'aria-current="true"':''}><span class="source-choice-label">${esc(label)}${scope==='regional'&&source.shortLabel?' · '+esc(source.shortLabel):''}${source.documentStatus==='review'?' · vigencia por confirmar':''}</span><strong>${esc(source.id)} · ${esc(topic.variantLabels?.[item.id]||item.name)}</strong><span class="source-choice-document">${esc(source.titulo||'Documento de respaldo')}</span><span><b>Ámbito:</b> ${esc(source.alcance||item.scope||'No identificado en la copia')}</span><span><b>Fecha:</b> ${esc(source.fecha||'No identificada')} · ${esc(pageLabel(item))}</span><span><b>Vigencia declarada:</b> ${esc(source.vigencia||'Sin periodo declarado')}</span>${source.estado?`<span class="source-choice-status">${esc(source.estado)}</span>`:''}${limits.length?`<span class="source-choice-limits">${esc(limits.join(' '))}</span>`:''}${item.priority?`<span class="source-choice-priority"><b>Prioridad y destino:</b> ${esc(item.priority)}</span>`:''}${included?`<span class="requirements-included">${esc(included)}</span>`:''}<span class="source-choice-action">${selected?'Documento elegido':'Elegir este documento'} ${icon('arrow')}</span></a>`;
+      const variant=topic.variantLabels?.[item.id]||item.name;
+      const extra=norm(variant)!==norm(topic.name)&&norm(variant)!==norm(topic.name)+'s'&&norm(variant)!==norm(sourceLabel(item));
+      const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
+      const term=source.vigencia&&source.vigencia.length<=45?source.vigencia:'';
+      const viaLink=shared&&card.id===item.id;
+      return `<a class="source-choice source-pick${selected?' is-selected':''}${viaLink?' via-link':''}" href="#ficha/${encodeURIComponent(item.id)}" data-source-choice="${esc(item.id)}" ${selected?'aria-current="true"':''}>
+        <span class="source-choice-label">${esc(source.id)} · ${esc(scopeLabel(item))}</span>
+        ${viaLink?'<span class="shared-document">Documento del enlace compartido</span>':''}
+        <strong>${esc(sourceLabel(item))}</strong>
+        ${extra?`<span class="source-variant">${esc(variant)}</span>`:''}
+        <span class="pick-meta">${esc(pageLabel(item))}${warning?`<span class="pick-warning">${esc(warning)}</span>`:term?`<span class="pick-validity">Vigencia declarada · ${esc(term)}</span>`:''}</span>
+        <span class="source-choice-action">${selected?'Elegido':'Elegir '+esc(source.id)} ${icon('arrow')}</span></a>`;
     };
+    const field=(name,value)=>value?`<div class="comparison-field"><b>${esc(name)}</b><div>${esc(value)}</div></div>`:'';
+    const comparison=item=>{
+      const source=sourceFor(item);
+      const limits=[source.approvalNote,source.limites,source.derivativeNotice].filter(Boolean);
+      const names=[...new Set((item.referralGuide?.routes||[]).map(route=>route.name).filter(Boolean))];
+      const pageLinks=arr(item.pages).map(page=>{
+        const url='./?screen=source&source='+encodeURIComponent(source.id)+'&page='+encodeURIComponent(page)+'&return='+encodeURIComponent(location.hash||'#fuentes');
+        return `<a class="comparison-page" href="${esc(url)}" data-source-action="pages" aria-label="Consultar página ${esc(page)} de ${esc(source.id)}">Pág. ${esc(page)}</a>`;
+      }).join('');
+      const list=(name,values)=>{
+        const lines=arr(values).map(x=>{
+          const qualifier=({conditional:'Según el caso',desirable:'Deseable',required:'Obligatorio en la fuente'})[x?.type||x?.requirement];
+          return `<li>${qualifier?`<b>${qualifier}. </b>`:''}${esc(textOf(x))}</li>`;
+        });
+        return lines.length?`<details class="comparison-part"><summary>${esc(name)}</summary><ul>${lines.join('')}</ul></details>`:'';
+      };
+      const included=generalRequirementsCoverage([item],state.cards).label;
+      return `<article class="comparison-column">
+        <h3>${esc(source.id)} · ${esc(topic.variantLabels?.[item.id]||item.name)}</h3>
+        ${field('Ámbito:',source.alcance||item.scope||'Por confirmar')}
+        ${field('Prioridad y destino:',item.priority||item.route||'Consulte el apartado original.')}
+        ${item.route&&item.priority&&!norm(item.priority).includes(norm(item.route))?field('Destino',item.route):''}
+        ${field('Rutas del documento',names.join(' · '))}
+        ${field('Aplicabilidad',textOf(item.applicability))}
+        ${field('Vigencia declarada:',source.vigencia||'Sin plazo identificado')}
+        ${included?`<p class="scope-general">${esc(included)}</p>`:''}
+        <div class="comparison-pages">${pageLinks}</div>
+        ${list('Criterios específicos',item.criteria)}
+        ${list('Estudios',item.studies)}
+        ${list('Manejo previo',item.prior)}
+        ${list('Notas',item.notes)}
+        <details class="comparison-part"><summary>Datos del documento</summary>
+          ${field('Título',source.titulo)}${field('Fecha',source.fecha||'Por confirmar')}
+          ${field('Estado',source.estado)}${field('Alcance del respaldo',limits.join(' '))}
+        </details>
+      </article>`;
+    };
+    const differences=`<div class="source-contrast">
+      ${topic.note?`<p class="topic-note">${esc(topic.note)}</p>`:''}
+      <p>El alcance de un documento no demuestra por sí mismo que sustituya a otro. La fecha tampoco establece esa prioridad. Revise por separado los requisitos y las páginas de cada fuente.</p>
+      <div class="comparison-columns compare-${ordered.length}">${ordered.map(comparison).join('')}</div></div>`;
     if(!choosing){
       const selectedSource=sourceFor(card);
-      return `<section class="topic-sources document-switcher" aria-label="Documento consultado"><label for="detail-source-select">Documento consultado</label><select id="detail-source-select" aria-label="Cambiar documento consultado">${ordered.map(item=>{const source=sourceFor(item),scope=scopeType(item);return `<option value="${esc(item.id)}" ${item.id===card.id?'selected':''}>${esc(source.id)} · ${esc(scope==='national'?'Nacional CCSS':scope==='unverified'?'Procedencia por documentar':source.shortLabel||'Regional / servicio')} · ${esc(topic.variantLabels?.[item.id]||item.name)}</option>`;}).join('')}</select><p><strong>Ámbito:</strong> ${esc(selectedSource.alcance||card.scope||'No identificado en la copia')}</p><details class="document-comparison"><summary>Comparar los ${sourceCount>1?sourceCount+' documentos':ordered.length+' apartados'}</summary><p>Consulte el ámbito y la vigencia antes de aplicar otro documento. La fecha por sí sola no acredita que sustituya a los demás.</p><div class="source-options">${ordered.map(option).join('')}</div></details></section>`;
+      return `<section class="topic-sources document-switcher" aria-label="Documento consultado"><label for="detail-source-select">Documento consultado</label><select id="detail-source-select" aria-label="Cambiar documento consultado">${ordered.map(item=>`<option value="${esc(item.id)}" ${item.id===card.id?'selected':''}>${esc(item.sourceId)} · ${esc(sourceLabel(item))} · ${esc(topic.variantLabels?.[item.id]||item.name)}</option>`).join('')}</select><p><strong>Ámbito:</strong> ${esc(selectedSource.alcance||card.scope||'No identificado en la copia')}</p><details class="document-comparison"><summary>Comparar los ${summary}</summary>${differences}<div class="source-options picks-${ordered.length}">${ordered.map(option).join('')}</div></details></section>`;
     }
-    return `<section class="topic-sources${choosing?' source-choice-required':''}" aria-labelledby="topic-sources-title"><div class="topic-intro"><p class="eyebrow">${comparisonLabel}</p><h2 id="topic-sources-title">${choosing?'Elija el documento para esta referencia':sourceCount>1?'Documento elegido y otras fuentes':'Apartados de la fuente'}</h2><p>Elija según el destino de la referencia y el ámbito del documento. Que una fuente sea nacional, regional o más reciente no demuestra por sí mismo que sustituya a las otras.</p></div><div class="source-selection-note">${esc(topic.note||'Los documentos pueden diferir en condiciones, estudios, prioridad o destino. Revise el documento aplicable al establecimiento receptor.')} Las listas de revisión permanecen separadas por documento.</div><div class="source-options">${ordered.map(option).join('')}</div></section>`;
+    const filtered=ordered.filter(matchesFilter),others=ordered.filter(item=>!matchesFilter(item));
+    const picks=items=>`<div class="source-options picks-${items.length}">${items.map(option).join('')}</div>`;
+    const missing=state.preferred&&!scope&&!specific&&!shared&&!ordered.some(byDestination);
+    const missingText=state.preferred==='national'?'una fuente nacional':state.preferred==='regional'?'una fuente regional o de servicio':'una fuente propia del Hospital Tony Facio';
+    return `<section class="topic-sources source-choice-required" aria-labelledby="topic-sources-title">
+      <div class="topic-intro"><h2 id="topic-sources-title">Elija el documento para esta referencia</h2>
+      <p>${summary} · Listas de revisión independientes</p></div>
+      ${missing?`<p class="preference-missing">Este tema no tiene ${missingText} en el catálogo. Puede consultar las fuentes disponibles.</p>`:''}
+      ${others.length?`<p class="filter-summary">Solo se muestran coincidencias con el filtro de ${specific?'documento':'alcance'}.</p>`:''}
+      ${picks(filtered)}
+      ${others.length?`<details class="outside-filter"><summary>Ver otras fuentes fuera del filtro (${others.length})</summary>${picks(others)}</details>`:''}
+      <details class="document-comparison"><summary>Comparar los ${summary}</summary>${differences}</details>
+    </section>`;
   }
+
   function generalRequirementsHTML(card) {
     const general = generalRequirementsForCard(card,state.cards);
     if (!general.length) return '';
@@ -429,7 +648,7 @@ if (!mountDocumentScreen()) (() => {
     return links.length ? `<section class="info-panel guide-related" aria-label="Documentos relacionados"><h2>Consultar otro documento</h2>${links.join('')}</section>` : '';
   }
   function sourcePanel(source,card) {
-    return `<section class="source-panel" aria-label="Documento de respaldo"><p class="eyebrow">Fuente que respalda esta ficha · ${esc(source.id)}</p><h3>${esc(source.titulo)}</h3><div class="source-metadata"><span>${esc(source.codigo || 'Sin código identificado')}</span><span>${esc(source.fecha || 'Fecha no identificada')}</span><span>${esc(pageLabel(card))}</span></div>${source.provenance?`<p class="source-navigation-note"><strong>Procedencia:</strong> ${esc(source.provenance)}</p>`:''}${source.approvalNote?`<p class="source-navigation-note"><strong>Aprobación documental:</strong> ${esc(source.approvalNote)}</p>`:''}${source.derivativeNotice?`<p class="source-navigation-note">${esc(source.derivativeNotice)}</p>`:''}<div class="source-actions no-print">${sourceActions(source,card)}</div><p class="source-navigation-note">Consulte las páginas en el visor para volver a esta ficha. El botón de PDF prepara ${source.derivativeNotice?'la versión de lectura del documento':'el documento original completo'}; después toque Abrir menú para guardar o compartir. En iPhone, elija Guardar en Archivos para seleccionar la carpeta.</p><p class="print-source-url" hidden>${esc(source.enlace || '')}</p></section>`;
+    return `<section class="source-panel" data-cited-pages="${esc(arr(card.pages).join(','))}" aria-label="Documento de respaldo"><p class="eyebrow">Fuente que respalda esta ficha · ${esc(source.id)}</p><h3>${esc(source.titulo)}</h3><div class="source-metadata"><span>${esc(source.codigo || 'Sin código identificado')}</span><span>${esc(source.fecha || 'Fecha no identificada')}</span><span>${esc(pageLabel(card))}</span></div>${source.provenance?`<p class="source-navigation-note"><strong>Procedencia:</strong> ${esc(source.provenance)}</p>`:''}${source.approvalNote?`<p class="source-navigation-note"><strong>Aprobación documental:</strong> ${esc(source.approvalNote)}</p>`:''}${source.derivativeNotice?`<p class="source-navigation-note">${esc(source.derivativeNotice)}</p>`:''}<div class="source-actions no-print">${sourceActions(source,card)}</div><p class="source-navigation-note">Consulte las páginas en el visor para volver a esta ficha. El botón de PDF prepara ${source.derivativeNotice?'la versión de lectura del documento':'el documento original completo'}; después toque Abrir menú para guardar o compartir. En iPhone, elija Guardar en Archivos para seleccionar la carpeta.</p><p class="print-source-url" hidden>${esc(source.enlace || '')}</p></section>`;
   }
   function saveDetailReading() {
     if(!state.currentId || $('#detail-screen').hidden)return;
@@ -460,11 +679,27 @@ if (!mountDocumentScreen()) (() => {
       return;
     }
     const choiceTopic=state.topicIndex.byCard.get(id);
+    const linked=Boolean(state.directHash&&state.directHash===location.hash);
+    // Al volver de una página abierta desde Comparar se recupera el selector,
+    // sin convertir el enlace del tema en una elección de documento.
+    const marker=safeRead(sessionStorage,`${STORE}:returnComparison`,null);
+    if(marker)safeWrite(sessionStorage,`${STORE}:returnComparison`,null);
+    const returning=linked&&marker?.hash===location.hash;
+    const fromCatalog=returning?marker.fromCatalog:state.navigatingFromCatalog;
+    const shared=returning?marker.shared:linked;
+    state.directHash='';
     const choosing=documentChoiceRequired(card,choiceTopic,restoreReading);
     state.navigatingFromCatalog=false;
     if(choosing){
       state.currentId='';panel.onchange=null;
-      panel.innerHTML=`<div class="detail-topbar no-print"><a class="back-link" href="#" id="back-to-results">${icon('back')}Volver a resultados</a></div><div class="detail-title-row"><p class="detail-specialty"><span class="specialty-dot"></span>${esc(card.specialty)}</p><h1 id="detail-title" tabindex="-1">${esc(choiceTopic?.name||card.name)}</h1><p class="document-choice-intro">Este tema reúne documentos distintos. Seleccione uno para consultar sus requisitos generales y sus criterios específicos.</p></div>${topicSourcesHTML(choiceTopic,card,true)}`;
+      panel.innerHTML=`<div class="detail-topbar no-print"><a class="back-link" href="#" id="back-to-results">${icon('back')}Volver a resultados</a></div><div class="detail-title-row"><p class="detail-specialty"><span class="specialty-dot"></span>${esc(card.specialty)}</p><h1 id="detail-title" tabindex="-1">${esc(choiceTopic?.name||card.name)}</h1></div>${topicSourcesHTML(choiceTopic,card,true,fromCatalog,shared)}`;
+      const chooser=$('.source-choice-required');
+      if(chooser?.dataset)chooser.dataset.fromCatalog=fromCatalog?'true':'false';
+      if(returning){
+        const comparison=$('.source-choice-required .document-comparison');
+        if(comparison)comparison.open=true;
+        state.comparisonScroll=Math.max(0,Number(marker.scrollY)||0);
+      }
       document.title=`${choiceTopic?.name||card.name} · Elegir documento · Criterios de referencia`;
       return;
     }
@@ -472,6 +707,7 @@ if (!mountDocumentScreen()) (() => {
     safeWrite(localStorage, `${STORE}:recent`, state.recent);
     const source = sourceFor(card), ptype = cardPriorityType(card);
     const topic = state.topicIndex.byCard.get(id);
+    startReview(card,restoreReading);
     const reading = card.referralGuide
       ? '<section class="checklist-panel referral-guide" id="referral-guide" aria-label="Revise su referencia"></section>'
       : checklistHTML(card) + sourceTranscriptionHTML(card);
@@ -479,32 +715,44 @@ if (!mountDocumentScreen()) (() => {
     $('#detail-source-select')?.addEventListener('change',event=>chooseDocument(event.target.value));
     let guide;
     if (card.referralGuide) {
-      const key = guideStorageKey(card.id);
-      const previous = safeRead(sessionStorage, key, {}) || {};
-      const saved = {checked: previous.checked, route: restoreReading ? previous.route : ''};
+      const saved = state.review.guide;
       guide = mountReferralGuide($('#referral-guide'), {
-        card, source, saved, save: value => safeWrite(sessionStorage, key, value),
+        card, source, saved, controls:reviewControls(card), save: value => {state.review.guide = value; saveReview();},
         pageLink: page => viewerURL(source, {pages:[page]}), guidanceHTML: edusGuidanceHTML,
         copyText, referenceTemplate, announce
       });
-      // Reiniciar la elección en cada apertura. El regreso desde el visor conserva la ruta elegida.
-      safeWrite(sessionStorage, key, guide.snapshot());
     }
+    // Volver del visor recupera lo que se veía, aun si la lista estaba vacía.
+    // Solo la acción expresa recupera el borrador de una visita distinta.
+    function restart(resume) {
+      if(resume && !state.previousReview)return;
+      if(!resume)safeWrite(sessionStorage,state.review.key,null);
+      state.returnReview = resume ? state.previousReview : null;
+      saveDetailReading();
+      renderDetail(card.id,true);
+      $('#new-review')?.focus({preventScroll:true});
+      announce(resume ? 'Se recuperó la revisión de esta ficha.' : 'Nueva referencia sin marcas.');
+    }
+    $('#new-review')?.addEventListener('click',()=>restart(false));
+    $('#resume-review')?.addEventListener('click',()=>restart(true));
     updateDetailFavorite(); updateChecklist(card); applyDetailTab(state.detailTab);
     window.trackReferenceEvent?.('reference_open',{card_id:card.id});
     document.title = `${card.name} · Criterios de referencia`;
     $('#detail-print').addEventListener('click',() => {
       saveDetailReading();
-      const checkedByCard=Object.fromEntries(state.cards.filter(item=>item.sourceId===card.sourceId&&norm(item.specialty)===norm(card.specialty)).map(item=>[item.id,[...getChecked(item.id)]]));
+      // La lista de Endodoncia incluye requisitos generales odontológicos.
+      // Extraer las marcas de los mismos grupos visibles, incluso si el
+      // documento compartido se clasificó bajo otra especialidad.
+      const checkedByCard=guide ? {} : Object.fromEntries(reviewGroups(card).map(({card:item,checked})=>[item.id,[...checked]]));
       printCard({card,cards:state.cards,sources:state.sources,topics:state.topics,checkedByCard,guideState:guide?.snapshot(),button:$('#detail-print'),onStatus:announce});
     });
     $('#detail-favorite').addEventListener('click',() => toggleFavorite(id));
-    $('#detail-share').addEventListener('click',() => shareCard({card,title:topic?.name||card.name,url:location.href,button:$('#detail-share'),onStatus:announce}));
+    $('#detail-share').addEventListener('click',() => shareCard({card,title:`${topic?.name||card.name} · ${card.sourceId} · ${pageLabel(card)}`,url:location.href,button:$('#detail-share'),onStatus:announce}));
     if (guide) { panel.onchange = null; return; }
     $('#copy-reference').addEventListener('click',() => copyText(referenceTemplate(card),'Esquema copiado. Complete los datos clínicos en el expediente.'));
     $('#copy-missing').addEventListener('click',() => copyText(missingTemplate(card),'Elementos por revisar copiados.'));
     $('#reset-checklist').addEventListener('click',() => {
-      reviewGroups(card).forEach(group=>safeWrite(sessionStorage,`${STORE}:checks:${group.card.id}`,[]));
+      state.review.groups={};saveReview();
       $$('[data-check-id]',panel).forEach(input => input.checked=false);updateChecklist(card);announce('Se desmarcaron todas las casillas de esta ficha y de sus requisitos generales.');
     });
     panel.onchange = event => {
@@ -512,7 +760,7 @@ if (!mountDocumentScreen()) (() => {
       const reviewId=event.target.dataset.checkCardId;
       if(!reviewGroups(card).some(group=>group.card.id===reviewId))return;
       const checked = $$('[data-check-id]:checked',panel).filter(input=>input.dataset.checkCardId===reviewId).map(input => input.dataset.checkId);
-      safeWrite(sessionStorage,`${STORE}:checks:${reviewId}`,checked);updateChecklist(card);
+      state.review.groups[reviewId]=checked;saveReview();updateChecklist(card);
     };
     $('#document-transcription')?.addEventListener('toggle',event=>{state.detailTab=event.target.open?'full':'summary';saveDetailReading();});
   }
@@ -565,9 +813,9 @@ if (!mountDocumentScreen()) (() => {
   }
   function renderGuide() {
     const steps=[
-      ['Busque la patología','Escriba el diagnóstico, un síntoma o una palabra del criterio. Puede reducir los resultados por especialidad, alcance o documento. El catálogo inicial reúne las referencias hacia atención especializada; los criterios de retorno se consultan desde su documento.'],
+      ['Busque la patología','Escriba el diagnóstico, un síntoma o una palabra del criterio. El control Mostrar primero ordena las fuentes por preferencia sin ocultar temas. En Filtros puede limitar el alcance o elegir una especialidad o un documento. El catálogo inicial reúne las referencias hacia atención especializada; los criterios de retorno se consultan desde su documento.'],
       ['Elija el documento aplicable','La ficha identifica si el criterio es nacional, regional o de un servicio. Si un tema reúne varias fuentes, elija el documento según el destino de la referencia y su ámbito antes de consultar las casillas. La fuente nacional o más reciente no sustituye automáticamente a las otras. Un filtro explícito por documento se respeta al abrir desde el catálogo. Las marcas permanecen separadas por documento.'],
-      ['Compruebe los requisitos','Revise los criterios clínicos, el manejo previo y los estudios. La lista distingue los requisitos deseables o condicionados. Las marcas se conservan durante esta sesión y pueden limpiarse para una nueva revisión.'],
+      ['Compruebe los requisitos','Revise los criterios clínicos, el manejo previo y los estudios. La lista distingue los requisitos deseables o condicionados. Cada ficha abre en blanco. Para recuperar lo revisado en esta pestaña, toque “Continuar esta revisión”. Con “Nueva referencia” se eliminan las marcas y la ruta de esa ficha. Volver del visor conserva la revisión en curso.'],
       ['Consigne la información en el expediente','Puede copiar un esquema para completar la referencia en el sistema institucional. La app no recibe nombres ni información clínica de pacientes. El esquema no reemplaza la valoración ni la justificación del profesional.'],
       ['Disponga de los estudios en EDUS','Si los estudios ya están disponibles en EDUS, indique su fecha y ubicación. Si recibe resultados o informes impresos que no constan en el expediente, incorpórelos mediante Asistente EDUS conforme al procedimiento institucional e indique cuáles están en sus adjuntos. Conserve las exigencias de imágenes y materiales originales que establezca la fuente.'],
       ['Consulte la página original','“Ver páginas de la fuente” abre el documento con un botón para volver a la ficha. “Guardar o compartir PDF” prepara el archivo para el menú de su dispositivo. En iPhone, elija Guardar en Archivos o Imprimir. Los documentos completos se preparan únicamente cuando usted lo solicita.'],
@@ -595,12 +843,15 @@ if (!mountDocumentScreen()) (() => {
     const hash=location.hash.replace(/^#/,'');
     if(state.lastScreen==='catalog') saveCatalog(window.scrollY);
     if(state.lastScreen==='detail') saveDetailReading();
+    if(!hash.startsWith('ficha/'))safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
     if(hash.startsWith('ficha/')){
       let id;try{id=decodeURIComponent(hash.slice(6));}catch{id='';}
       const returnMarker=safeRead(sessionStorage,`${STORE}:returnDetail`,null),restoreReading=returnMarker?.id===id;
+      state.returnReview=restoreReading ? returnMarker.review : null;
       if(returnMarker)safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
       showScreen('detail');renderDetail(id,restoreReading);
-      const reading=restoreReading?detailReading(id):{scrollY:0};
+      const reading=restoreReading?detailReading(id):{scrollY:state.comparisonScroll||0};
+      state.comparisonScroll=0;
       requestAnimationFrame(()=>{$('#detail-title')?.focus({preventScroll:true});window.scrollTo(0,reading.scrollY);});
     }else if(['guia','fuentes','acerca','cambios'].includes(hash)){
       state.currentId='';showScreen('info');$('#info-screen').innerHTML=hash==='fuentes'?renderSources():hash==='guia'?renderGuide():renderAbout();
@@ -622,6 +873,19 @@ if (!mountDocumentScreen()) (() => {
     $('#search').addEventListener('input',event=>{const hadQuery=Boolean(norm(state.query));state.query=event.target.value;if(!hadQuery&&norm(state.query))state.sort='relevance';state.visible=PAGE_SIZE;clearTimeout(state.debounce);state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);});
     $('#clear-search').addEventListener('click',()=>{state.query='';state.visible=PAGE_SIZE;$('#search').value='';renderCatalog();saveCatalog(0);$('#search').focus();});
     for(const [id,key] of [['specialty-filter','specialty'],['scope-filter','scope'],['priority-filter','priority'],['source-filter','source'],['sort-order','sort']]) $('#'+id).addEventListener('change',event=>{state[key]=event.target.value;state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);});
+    $('#source-preference').addEventListener('change',event=>{
+      state.preferred=event.target.value;
+      safeWrite(localStorage,`${STORE}:source-order`,state.preferred);
+      renderCatalog();
+      announce('Se actualizó el orden de las fuentes. La búsqueda se conserva.');
+    });
+    $('#empty-remove-scope').addEventListener('click',()=>removeFilter('scope'));
+    $('#empty-remove-limits').addEventListener('click',()=>{state.source='';removeFilter('scope');});
+    $('#empty-remove-source').addEventListener('click',()=>removeFilter('source'));
+    $('#empty-suggestion').addEventListener('click',event=>{
+      state.query=event.currentTarget.value;state.sort='relevance';state.visible=PAGE_SIZE;
+      renderCatalog();saveCatalog(0);
+    });
     $('#filter-toggle').addEventListener('click',()=>{state.filtersOpen=!state.filtersOpen;syncControls();saveCatalog();});
     $$('[data-list-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.listMode)));
     $('#reset-filters').addEventListener('click',resetFilters);
@@ -629,11 +893,21 @@ if (!mountDocumentScreen()) (() => {
     $('#empty-remove-priority').addEventListener('click',()=>removeFilter('priority'));
     $('#empty-reset').addEventListener('click',()=>{state.mode='all';resetFilters();});
     $('#load-more').addEventListener('click',()=>{state.visible+=PAGE_SIZE;renderCatalog(true);saveCatalog(window.scrollY);});
-    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')){saveCatalog(window.scrollY);state.navigatingFromCatalog=true;}});
+    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented){saveCatalog(window.scrollY);state.navigatingFromCatalog=true;}});
     document.addEventListener('click',event=>{
       const sourceChoice=event.target.closest('[data-source-choice]');
-      if(sourceChoice){event.preventDefault();chooseDocument(sourceChoice.dataset.sourceChoice);return;}
-      if(state.currentId&&!$('#detail-screen').hidden&&event.target.closest('a[data-source-action="pages"],a[href^="./?screen=source"]')){saveDetailReading();safeWrite(sessionStorage,`${STORE}:returnDetail`,{id:state.currentId});}
+      const plainClick=!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented;
+      if(sourceChoice&&plainClick){event.preventDefault();chooseDocument(sourceChoice.dataset.sourceChoice);return;}
+      if(!state.currentId&&plainClick&&event.target.closest('.source-choice-required .comparison-page')){
+        safeWrite(sessionStorage,`${STORE}:returnComparison`,{
+          hash:location.hash,fromCatalog:$('.source-choice-required')?.dataset?.fromCatalog==='true',
+          shared:Boolean($('.source-choice-required .shared-document')),scrollY:window.scrollY
+        });
+      }
+      if(state.currentId&&!$('#detail-screen').hidden&&plainClick&&event.target.closest('a[data-source-action="pages"],a[href^="./?screen=source"]')){
+        saveDetailReading();
+        safeWrite(sessionStorage,`${STORE}:returnDetail`,{id:state.currentId,review:state.previousReview ? null : state.review});
+      }
       if(event.target.closest('[data-copy-email]')){copyText(REPORT_EMAIL,'Correo de contacto copiado.');return;}
       if(event.target.closest('[data-copy-report]')){const card=state.cards.find(item=>item.id===state.currentId);copyText(reportText(card),'Datos del reporte copiados. Complete su observación en el correo.');return;}
     });

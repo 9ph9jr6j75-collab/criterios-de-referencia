@@ -1,8 +1,8 @@
-/* Solo se conserva la app y su catálogo; nunca PDF ni imágenes de páginas. */
+/* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.5.0`;
+const CACHE = `${CACHE_PREFIX}v1.6.0`;
 const BASE = new URL('./', self.location.href);
-const SHELL = ['index.html','styles.css','app.js','referral-guide.js','review-content.js','edus-guidance.js','release.js','catalog.js','pwa.js','analytics.js','icon.svg','manifest.webmanifest','viewer.html','viewer.js','viewer.css','print.html','print.js','print.css','document-screen.js','share-card.js','print-session.js','print-session.css','document-pages.js','pdf-actions.js','pdf-actions.css','printable-pdf.js'];
+const SHELL = ['mobile.css','theme.css','theme.js','local-documents.js','source-picker.css','checklist.css','index.html','styles.css','app.js','referral-guide.js','review-content.js','edus-guidance.js','release.js','catalog.js','pwa.js','analytics.js','icon.svg','manifest.webmanifest','viewer.html','viewer.js','viewer.css','print.html','print.js','print.css','document-screen.js','share-card.js','print-session.js','print-session.css','document-pages.js','pdf-actions.js','pdf-actions.css','printable-pdf.js'];
 const ICONS = ['assets/icon-180-v12.png','assets/icon-192-v12.png','assets/icon-512-v12.png'];
 const DATA_PATHS = ['data/topics.json','data/cards.json','data/sources.json','data/config.json'];
 const RESOURCES = [...SHELL,...ICONS,...DATA_PATHS];
@@ -163,7 +163,18 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==BASE.origin||!url.pathname.startsWith(BASE.pathname))return;
   const relative=url.pathname.slice(BASE.pathname.length);
   const name=resourceName(relative);
-  // Una lista cerrada deja pasar PDF, Word e imágenes de documentos directamente a la red.
+  // Solo se consulta el material que la persona optó por guardar para esta edición.
+  if(/^assets\/(?:documents\/[NR]\d{2}\.pdf|pages\/[NR]\d{2}\/\d+\.webp)$/.test(relative)){
+    event.respondWith((async()=>{
+      try {
+        const cache=await openCache();
+        const stored=await cache?.match(keyFor(relative));
+        if(stored)return stored;
+      } catch {}
+      return fetch(request);
+    })());
+    return;
+  }
   if(!RESOURCES.includes(name))return;
   if(request.mode==='navigate'&&!name.endsWith('.html'))return;
   event.respondWith(serve(name,DATA_PATHS.includes(name),url.href));

@@ -32,6 +32,23 @@ function pdfString(value) {
   return '('+[...value].map(char=>{const code=byteFor(char);return code<32||code>126?'\\'+code.toString(8).padStart(3,'0'):/[()\\]/.test(char)?'\\'+char:char;}).join('')+')';
 }
 
+// En iPhone el PDF se genera como texto. Mantener pulsables únicamente
+// los enlaces completos a las copias documentales publicadas por la app.
+function documentLinks(lines) {
+  const target=/https:\/\/(?:9ph9jr6j75-collab\.github\.io\/criterios-de-referencia|criterios-referencia-dripssha\.web\.app)\/assets\/documents\/[NR]\d+\.(?:pdf#page=\d+|docx)(?=\s|$)/g;
+  const measure = text => [...text].reduce((sum,char)=>sum+width(char),0);
+  const links=[];
+  lines.forEach((line,index)=>{
+    for(const match of line.matchAll(target)){
+      const left = 48 + measure(line.slice(0,match.index));
+      const baseline = 771 - index*13.5;
+      const rect = [left,baseline-2.5,left+measure(match[0]),baseline+9].map(n=>n.toFixed(2)).join(' ');
+      links.push(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /A << /S /URI /URI ${pdfString(match[0])} >> >>`);
+    }
+  });
+  return links.length ? ' /Annots ['+links.join(' ')+']' : '';
+}
+
 export function createTextPdf(value) {
   const text=normalizePdfText(value);if(!text)throw new Error('La ficha está vacía.');
   const lines=pdfTextLines(text),perPage=52,pages=[];
@@ -43,7 +60,7 @@ export function createTextPdf(value) {
     const stream=['BT /F1 10 Tf 0.14 0.33 0.47 rg 48 805 Td '+pdfString('Criterios de referencia · DRIPSSHA')+' Tj ET',
       'BT /F1 10.5 Tf 0.08 0.12 0.16 rg 13.5 TL 48 771 Td',...pageLines.map((line,i)=>(i?'T* ':'')+pdfString(line)+' Tj'),'ET',
       'BT /F1 9 Tf 0.30 0.38 0.44 rg 48 31 Td '+pdfString(`Página ${index+1} de ${pages.length}`)+' Tj ET'].join('\n');
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamId} 0 R >>`);
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamId} 0 R${documentLinks(pageLines)} >>`);
     objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
   }
   objects[2]=`<< /Type /Pages /Count ${pageIds.length} /Kids [${pageIds.map(id=>id+' 0 R').join(' ')}] >>`;

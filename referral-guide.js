@@ -1,6 +1,4 @@
-// Las marcas se guardan por ficha, ruta, apartado y texto documental.
-export const guideStorageKey = id => 'referencias-dipssha-v1:referral-guide:' + id;
-
+// Dentro de una ficha, la ruta y el apartado distinguen marcas con igual texto.
 export function guideReview(card, saved = {}) {
   const {general = [], routes = [], notice = ''} = card.referralGuide;
   const checked = new Set(Array.isArray(saved?.checked) ? saved.checked : []);
@@ -43,13 +41,13 @@ function element(tag, className, text) {
   return node;
 }
 
-export function mountReferralGuide(root, {card, source, saved, save, pageLink, guidanceHTML, copyText, referenceTemplate, announce}) {
+export function mountReferralGuide(root, {card, source, saved, save, controls = '', pageLink, guidanceHTML, copyText, referenceTemplate, announce}) {
   const checked = new Set(Array.isArray(saved?.checked) ? saved.checked : []);
   let chosen = saved?.route || '';
   let review;
   const data = () => ({route: chosen, checked: [...checked]});
   const sections = () => [...review.general, ...review.specific];
-  root.innerHTML = `<header class="checklist-header"><h2>Revise su referencia</h2><p class="guide-intro"></p></header>
+  root.innerHTML = `<header class="checklist-header"><h2>Revise su referencia</h2><p class="guide-intro"></p>${controls}</header>
     <div class="guide-notice document-status-note" hidden></div>
     <div class="checklist-progress"><div class="progress-caption" role="status" aria-live="polite"></div></div>
     <div class="guide-edus"></div>

@@ -8,7 +8,7 @@ const [app,cards,sources,definitions]=await Promise.all([
   fs.readFile(new URL('app.js',root),'utf8'),
   ...['cards','sources','topics'].map(async name=>JSON.parse(await fs.readFile(new URL(`data/${name}.json`,root),'utf8')))
 ]);
-const functions=['documentChoiceRequired','chooseDocument','topicSourcesHTML','renderDetail','attachEvents','handleRoute','saveDetailReading','detailReading'].map(name=>{
+const functions=['documentChoiceRequired','chooseDocument','topicSourcesHTML','startReview','saveReview','reviewControls','renderDetail','attachEvents','handleRoute','saveDetailReading','detailReading'].map(name=>{
   const start=app.indexOf(`  function ${name}(`);assert(start>=0,name);
   const next=app.slice(start+1).search(/\n  (?:async )?function /);
   return next<0?app.slice(start):app.slice(start,start+1+next);
@@ -31,7 +31,7 @@ function boot({savedChoices=[],source='',fromCatalog=false,hash='#ficha/n09-cata
   const panel=new Node();nodes.set('#detail-screen',panel);
   const state={cards,sourceMap:new Map(sources.map(item=>[item.id,item])),sources,topicIndex,pendingDocumentChoice:'',recent:[],source,navigatingFromCatalog:fromCatalog,query:'',favorites:new Set(),currentId:'',detailTab:'summary',ready:true,lastScreen:'',scroll:0};
   const getNode=selector=>{if(!nodes.has(selector))nodes.set(selector,new Node());return nodes.get(selector);};
-  const context={state,STORE:'test',sessionStorage:storage,localStorage:new Map(),document:{title:'',addEventListener:(name,callback)=>documentEvents.set(name,callback),querySelector:()=>null},window:{addEventListener:(name,callback)=>windowEvents.set(name,callback),scrollY:0,scrollTo:(x,y)=>scrolls.push([x,y]),trackReferenceEvent:(name,fields)=>analytics.push({name,cardId:fields.card_id})},location:{hash},
+  const context={state,STORE:'test',VERSION:'test',sessionStorage:storage,localStorage:new Map(),document:{title:'',addEventListener:(name,callback)=>documentEvents.set(name,callback),querySelector:()=>null},window:{addEventListener:(name,callback)=>windowEvents.set(name,callback),scrollY:0,scrollTo:(x,y)=>scrolls.push([x,y]),trackReferenceEvent:(name,fields)=>analytics.push({name,cardId:fields.card_id})},location:{hash},
     $:getNode,$$:()=>[],esc:escape,arr:value=>Array.isArray(value)?value:value?[value]:[],icon:()=>'',isCatalogCard,orderDocuments,generalRequirementsCoverage,
     sourceFor:item=>state.sourceMap.get(item.sourceId)||{id:item.sourceId,titulo:item.sourceId},scopeType:item=>/^N/.test(item.sourceId)?'national':state.sourceMap.get(item.sourceId)?.documentStatus==='unverified'?'unverified':'regional',pageLabel:item=>`Págs. ${(item.pages||[]).join(', ')}`,
     safeRead:(store,key,fallback)=>store.get(key)??fallback,safeWrite:(store,key,value)=>store.set(key,value),
@@ -154,15 +154,15 @@ test('Volver del visor restaura fuente, marcas, transcripción y posición sin p
   const env=boot(),local=topicIndex.byCard.get(cataract.id).cards.find(card=>card.sourceId==='R03');assert(local);
   env.context.chooseDocument(local.id);env.context.handleRoute();env.context.attachEvents();
   assert.match(env.panel.innerHTML,/data-review-source="R03"/);
-  env.storage.set('test:checks:'+local.id,['item-1']);env.context.window.scrollY=725;env.state.detailTab='full';
+  env.state.review.groups[local.id]=['item-1'];env.context.saveReview();env.context.window.scrollY=725;env.state.detailTab='full';
   env.documentEvents.get('click')({target:{closest:selector=>selector==='a[data-source-action="pages"],a[href^="./?screen=source"]'?{}:null}});
   assert.equal(env.storage.get('test:returnDetail').id,local.id);
   // A fresh app load after the viewer has no in-memory choice permission.
-  env.state.currentId='';env.state.lastScreen='';env.state.detailTab='summary';
+  env.state.currentId='';env.state.lastScreen='';env.state.detailTab='summary';env.state.review=null;
   env.context.handleRoute();
   assert.match(env.panel.innerHTML,/data-review-source="R03"/);assert(!/source-choice-required/.test(env.panel.innerHTML));
   assert.equal(env.state.currentId,local.id);assert.equal(env.state.detailTab,'full');
-  assert.deepEqual(env.storage.get('test:checks:'+local.id),['item-1']);
+  assert.deepEqual(env.state.review.groups[local.id],['item-1']);
   assert.deepEqual(env.scrolls.at(-1),[0,725]);assert.equal(env.storage.get('test:returnDetail'),null);
   env.context.location.hash='#';env.context.handleRoute();
   env.context.location.hash='#ficha/'+encodeURIComponent(local.id);env.context.handleRoute();

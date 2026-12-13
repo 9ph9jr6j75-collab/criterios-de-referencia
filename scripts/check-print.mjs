@@ -71,6 +71,29 @@ for(const change of integratedAudit.changes){
   for(const note of card.inlineGeneralRequirements.notes||[])assert(printed.includes(escapeCataract(note)),card.id+': nota de respaldo general conservada en impresión.');
 }
 
+const publicSite = (await fs.readFile(path.join(root, 'index.html'), 'utf8')).match(/<link rel="canonical" href="([^"]+)"/)[1];
+assert.doesNotMatch(JSON.stringify(sources),/chatgpt\.com\/library|libraryFileId|libfile_|account_id=personal/i);
+for (const source of sources.filter(item=>item.id.startsWith('R'))) {
+  assert.equal(source.enlace,publicSite + (source.originalDocx || source.localPdf));
+}
+// Simular la sustitución canónica que realiza el despliegue Firebase.
+const liveDocument=globalThis.document;
+try {
+  const local=cards.find(item=>item.id==='r03-oftalmologia-cataratas');
+  const firebase='https://criterios-referencia-dripssha.web.app/';
+  for(const href of [publicSite,firebase,'https://otro.example/']) {
+    globalThis.document={querySelector:selector=>selector==='link[rel="canonical"]'?{href}:null};
+    const printed=buildPrintDocument({card:local,cards,sources,topics});
+    const expected=href===firebase?firebase:publicSite;
+    assert(printed.includes(expected+'assets/documents/R03.pdf#page='+local.pages[0]));
+    assert(printed.includes(expected+'assets/documents/R03.docx'));
+    assert(!printed.includes('otro.example'));
+    assert(!printed.includes(href===firebase?publicSite:firebase));
+  }
+} finally {
+  if(liveDocument===undefined)delete globalThis.document;
+  else globalThis.document=liveDocument;
+}
 // Every real card must render all source text and the same-source general cards.
 for (const card of cards) {
   if(!isCatalogCard(card)){
@@ -89,6 +112,9 @@ for (const card of cards) {
     assert(printed.indexOf('class="notice edus-guidance-print"')<printed.indexOf('id="clinical-title"'),card.id+': orientación disponible antes del contenido clínico.');
   }
   const source = sources.find(item => item.id === card.sourceId);
+  assert.doesNotMatch(printed,/chatgpt\.com\/library|libfile_|account_id=personal/i);
+  assert(printed.includes(publicSite + source.localPdf + '#page=' + card.pages[0]),card.id + ' requiere enlace al PDF en su página.');
+  if(source.originalDocx)assert(printed.includes(publicSite + source.originalDocx),card.id + ' requiere enlace al Word original.');
   assert.ok(printed.includes(card.sourceId), `Fuente perdida: ${card.id}`);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
   if (card.fullText) assert.ok(printed.includes(escape(card.fullText)), `Texto documental omitido: ${card.id}`);

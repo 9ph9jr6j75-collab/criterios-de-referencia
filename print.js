@@ -2,9 +2,8 @@ import { APP_RELEASE } from './release.js';
 import { isCatalogCard, generalRequirementsForCard, specificRequirementsForCard } from './catalog.js';
 import { createTextPdf } from './printable-pdf.js';
 import { edusGuidanceForCard } from './edus-guidance.js';
-import { guideReview, guideClinicalCard, guideStorageKey } from './referral-guide.js';
+import { guideReview, guideClinicalCard } from './referral-guide.js';
 
-const STORE = 'referencias-dipssha-v1';
 const arr = value => Array.isArray(value) ? value.filter(item => item !== null && item !== undefined) : value ? [value] : [];
 const textOf = value => value && typeof value === 'object' ? String(value.text ?? value.label ?? '') : String(value ?? '');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -76,12 +75,29 @@ function edusGuidancePrintHTML(card, cards) {
   return `<section class="notice edus-guidance-print" aria-label="Orientación operativa sobre estudios en EDUS"><p class="checklist-note">Orientación operativa de la app · EDUS</p><h2>${esc(guidance.title)}</h2><p>${esc(guidance.body)}</p>${guidance.originalsNote ? `<p><strong>Material original.</strong> ${esc(guidance.originalsNote)}</p>` : ''}<p class="checklist-note">${esc(guidance.scopeNote)}</p>${guidance.sources.map(source=>`<p class="source-url">${esc(source.label)}: ${esc(source.url)}</p>`).join('')}</section>`;
 }
 
+// El mismo paquete se publica en dos sitios. La impresión y el PDF deben
+// seguir funcionando fuera del navegador y en redes que solo admiten uno.
+function publicSite() {
+  const github = 'https://9ph9jr6j75-collab.github.io/criterios-de-referencia/';
+  const firebase = 'https://criterios-referencia-dripssha.web.app/';
+  const canonical = globalThis.document?.querySelector?.('link[rel="canonical"]')?.href;
+  if (canonical === github || canonical === firebase) return canonical;
+  // La página de impresión independiente carece de metadatos del catálogo.
+  return ['criterios-referencia-dripssha.web.app','criterios-referencia-dripssha.firebaseapp.com']
+    .includes(globalThis.location?.hostname) ? firebase : github;
+}
+function documentAddress(source, extension) {
+  const file = extension === 'docx' ? source.originalDocx : source.localPdf;
+  return /^[NR]\d+$/.test(source.id) && file === 'assets/documents/' + source.id + '.' + extension
+    ? publicSite() + file : '';
+}
+
 function guidePrintHTML(card, source, review) {
-  const pdf = source.localPdf && safeUrl(source.localPdf);
+  const pdf = documentAddress(source, 'pdf');
   const section = ({label, pages, entries, notes}) => {
     const links = pages.map(page => pdf ? `<a href="${pdf}#page=${esc(page)}">Pág. ${esc(page)}</a>` : `Pág. ${esc(page)}`);
     const body = entries.length
-      ? `<ul class="checklist">${entries.map(entry => `<li><strong class="review-state">${entry.checked ? 'Revisado' : 'Por revisar'}</strong> ${esc(entry.text)}</li>`).join('')}</ul>`
+      ? `<ul class="checklist">${entries.map(entry => `<li><strong class="review-state${entry.checked ? ' reviewed' : ''}">${entry.checked ? 'Revisado' : 'Por revisar'}</strong> ${esc(entry.text)}</li>`).join('')}</ul>`
       : notes.length ? '' : '<p>Consulte este apartado en las páginas originales indicadas.</p>';
     return `<section><h3>${esc(label)}</h3><p>Fuente ${esc(source.id)} · ${links.join(' · ')}</p>${notes.map(note => `<p>${esc(note)}</p>`).join('')}${body}</section>`;
   };
@@ -99,13 +115,19 @@ export function buildPrintDocument({ card, cards, sources, topics, checkedByCard
   const general = generalRequirements(card, cards), shownApplicability = new Set();
   const review = card.referralGuide ? guideReview(card, guideState) : null;
   const clinical = review ? guidePrintHTML(card, source, review) :
-    `${general.length ? `<section aria-labelledby="general-title"><h2 id="general-title">Requisitos generales de ${esc(card.specialty)}</h2><p class="checklist-note">Proceden de la misma fuente ${esc(card.sourceId)} y especialidad. Revise las condiciones que correspondan a la persona valorada.</p>${general.map(item => `<section class="general-group">${clinicalContent(item, source, checkedByCard[item.id], item.name, shownApplicability)}</section>`).join('')}</section>` : ''}<section aria-labelledby="clinical-title"><h2 id="clinical-title">Criterios de la ficha consultada</h2>${clinicalContent(specificRequirementsForCard(card), source, checkedByCard[card.id], '', shownApplicability)}</section>`;
-  const originalUrl = safeUrl(source.enlace);
-  return `<header class="document-heading"><p class="app-name">Criterios de referencia · DRIPSSHA</p><p class="specialty">${esc(card.specialty)}</p><h1>${esc(title)}</h1>${variant !== title ? `<p class="variant-name">Documento y variante consultada: ${esc(variant)}</p>` : ''}${card.name !== variant && card.name !== title ? `<p>${esc(card.name)}</p>` : ''}<p class="updated">Actualización de la app: ${esc(updateLabel(release))} · hora de Costa Rica</p></header><section aria-labelledby="source-title"><h2 id="source-title">Documento que respalda esta ficha</h2><dl class="metadata">${metadataRow('Fuente', `${source.id} · ${source.titulo}`)}${metadataRow('Alcance', source.alcance || card.scope)}${card.scope && card.scope !== source.alcance ? metadataRow('Alcance de la ficha', card.scope) : ''}${metadataRow('Código', source.codigo)}${metadataRow('Páginas de la ficha', pageLabel(card))}${metadataRow('Fecha del documento', source.fecha)}${metadataRow('Vigencia declarada', source.vigencia)}${metadataRow('Estado documental', source.estado)}${source.limites ? metadataRow('Procedencia y límites', source.limites) : ''}${source.provenance ? metadataRow('Procedencia de la copia', source.provenance) : ''}${source.approvalNote ? metadataRow('Aprobación documental', source.approvalNote) : ''}${source.derivativeNotice ? metadataRow('Nota de procedencia', source.derivativeNotice) : ''}</dl>${originalUrl ? `<p class="source-url">Enlace de la fuente: <span>${originalUrl}</span></p>` : ''}<p class="source-url">Identificador de la ficha: ${esc(card.id)}</p></section>${edusGuidancePrintHTML(review ? guideClinicalCard(card, review) : card, cards)}${clinical}<footer class="document-footer"><p><strong>DRIPSSHA · Huetar Atlántica</strong><br>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</p><p>Reportar un error: <a href="mailto:msolanoc@ccss.sa.cr">msolanoc@ccss.sa.cr</a></p><p>Actualización de la app: ${esc(updateLabel(release))} · hora de Costa Rica. Los criterios conservan el alcance y las condiciones del documento indicado.</p></footer>`;
-}
-
-function readChecks(id) {
-  try { const value = JSON.parse(sessionStorage.getItem(`${STORE}:checks:${id}`) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+    `${general.length ? `<section aria-labelledby="general-title"><h2 id="general-title">Requisitos generales de ${esc(card.specialty)}</h2><p class="checklist-note">Corresponden a esta especialidad según la fuente ${esc(card.sourceId)}. Revise las condiciones que correspondan a la persona valorada.</p>${general.map(item => `<section class="general-group">${clinicalContent(item, source, checkedByCard[item.id], item.name, shownApplicability)}</section>`).join('')}</section>` : ''}<section aria-labelledby="clinical-title"><h2 id="clinical-title">Criterios de la ficha consultada</h2>${clinicalContent(specificRequirementsForCard(card), source, checkedByCard[card.id], '', shownApplicability)}</section>`;
+  // La dirección debe funcionar aunque el lector no tenga acceso al
+  // repositorio de trabajo de quien facilitó la copia de la fuente.
+  // Evitar atribuir a la ruta elegida páginas de otras rutas de la guía.
+  const visiblePages = review && !review.needsChoice
+    ? [...new Set([...review.specific,...review.general].flatMap(section=>section.pages))] : arr(card.pages);
+  const firstPage = visiblePages.find(n=>Number.isInteger(n) && n>0) || 1;
+  const pdfPath = documentAddress(source, 'pdf');
+  const publicPDF = pdfPath ? pdfPath + '#page=' + firstPage : '';
+  const originalWord = documentAddress(source, 'docx');
+  const institutionalURL = /^https:\/\/(?:[a-z0-9-]+\.)*(?:ccss\.sa\.cr|binasss\.sa\.cr)\//i.test(source.enlace||'') ? safeUrl(source.enlace) : '';
+  const originalUrl = publicPDF || institutionalURL;
+  return `<header class="document-heading"><p class="app-name">Criterios de referencia · DRIPSSHA</p><p class="specialty">${esc(card.specialty)}</p><h1>${esc(title)}</h1>${variant !== title ? `<p class="variant-name">Documento y variante consultada: ${esc(variant)}</p>` : ''}${card.name !== variant && card.name !== title ? `<p>${esc(card.name)}</p>` : ''}<p class="updated">Actualización de la app: ${esc(updateLabel(release))} · hora de Costa Rica</p></header><section aria-labelledby="source-title"><h2 id="source-title">Documento que respalda esta ficha</h2><dl class="metadata">${metadataRow('Fuente', `${source.id} · ${source.titulo}`)}${metadataRow('Alcance', source.alcance || card.scope)}${card.scope && card.scope !== source.alcance ? metadataRow('Alcance de la ficha', card.scope) : ''}${metadataRow('Código', source.codigo)}${metadataRow('Páginas de la ficha', pageLabel({pages:visiblePages}))}${metadataRow('Fecha del documento', source.fecha)}${metadataRow('Vigencia declarada', source.vigencia)}${metadataRow('Estado documental', source.estado)}${source.limites ? metadataRow('Procedencia y límites', source.limites) : ''}${source.provenance ? metadataRow('Procedencia de la copia', source.provenance) : ''}${source.approvalNote ? metadataRow('Aprobación documental', source.approvalNote) : ''}${source.derivativeNotice ? metadataRow('Nota de procedencia', source.derivativeNotice) : ''}</dl>${originalUrl ? `<p class="source-url">Documento de consulta: <a href="${originalUrl}">${originalUrl}</a>${originalWord ? `<br>Word original: <a href="${originalWord}">${originalWord}</a>` : ''}${institutionalURL && publicPDF ? `<br>Repositorio institucional: <a href="${institutionalURL}">${institutionalURL}</a>` : ''}</p>` : ''}<p class="source-url">Identificador de la ficha: ${esc(card.id)}</p></section>${edusGuidancePrintHTML(review ? guideClinicalCard(card, review) : card, cards)}${clinical}<footer class="document-footer"><p><strong>DRIPSSHA · Huetar Atlántica</strong><br>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</p><p>Reportar un error: <a href="mailto:msolanoc@ccss.sa.cr">msolanoc@ccss.sa.cr</a></p><p>Actualización de la app: ${esc(updateLabel(release))} · hora de Costa Rica. Los criterios conservan el alcance y las condiciones del documento indicado.</p></footer>`;
 }
 
 async function initialise() {
@@ -130,7 +152,7 @@ async function initialise() {
       catch{sharing=false;button.disabled=false;shareStatus('No se pudo abrir el menú. Puede reintentar o usar las opciones del navegador.');}
       return;
     }
-    button.disabled=true;button.textContent='Preparando ficha…';shareStatus('Preparando el contenido completo de esta ficha y sus marcas de revisión.');
+    button.disabled=true;button.textContent='Preparando ficha…';shareStatus('Preparando la ficha en PDF.');
     Promise.resolve().then(()=>{
       const content=$('print-content');if(content.hidden)throw new Error('La ficha aún no está disponible.');
       pdfFile=new File([createTextPdf(content.innerText)],`Criterios-${id.replace(/[^a-zA-Z0-9_-]/g,'-')}.pdf`,{type:'application/pdf'});
@@ -145,7 +167,7 @@ async function initialise() {
     const canShare=fileSharing();
     pdfFile=null;$('share-print').disabled=true;$('share-print').hidden=!canShare;$('share-print').textContent='Preparar ficha en PDF';$('pdf-status').hidden=true;
     $('print-document').hidden=Boolean(installedApple&&canShare);
-    $('print-help').textContent=canShare?'Prepare la ficha en PDF y después toque Compartir ficha PDF. Elija Imprimir o Guardar en Archivos. El documento conserva el contenido y las marcas de revisión; la app permanece abierta para volver a la ficha.':installedApple?'Este dispositivo no ofrece compartir archivos PDF desde la app. Para imprimir, abra la ficha en Safari y use sus opciones de impresión. Puede volver a la ficha sin perder su revisión.':'Use Imprimir con el navegador para elegir una impresora o guardar esta ficha como PDF.';
+    $('print-help').textContent=canShare?'Prepare la ficha en PDF y después toque Compartir ficha PDF. Elija Imprimir o Guardar en Archivos. La aplicación permanecerá abierta.':installedApple?'Este dispositivo no ofrece compartir archivos PDF desde la app. Para imprimir, abra la ficha en Safari y use sus opciones de impresión. Puede volver a la ficha desde esta página.':'Use Imprimir con el navegador para elegir una impresora o guardar esta ficha como PDF.';
     $('print-document').disabled = true; $('print-content').hidden = true; $('print-help').hidden = true; $('load-error').hidden = true; $('load-status').hidden = false;
     try {
       if (!id) throw new Error('No se indicó una ficha. Vuelva a la app y seleccione Imprimir ficha.');
@@ -157,13 +179,10 @@ async function initialise() {
       if (current !== controller) return;
       const card = cards.find(item => item.id === id);
       if (!card) throw new Error('Esta ficha no se encontró. Vuelva a la app y seleccione una ficha disponible.');
-      const relevant = [card, ...generalRequirements(card, cards)], checkedByCard = Object.fromEntries(relevant.map(item => [item.id, readChecks(item.id)]));
-      let guideState = {};
-      if (card.referralGuide) {
-        try { guideState = JSON.parse(sessionStorage.getItem(guideStorageKey(card.id)) || '{}'); }
-        catch { /* La impresión sigue disponible con la revisión en blanco. */ }
-      }
-      $('print-content').innerHTML = buildPrintDocument({ card, cards, sources, topics, checkedByCard, guideState });
+      // Un enlace de impresión independiente no identifica una revisión.
+      // Solo el botón de la ficha abierta recibe su instantánea de marcas.
+      $('print-content').innerHTML = buildPrintDocument({ card, cards, sources, topics });
+      $('print-help').textContent = 'Esta copia se abrió sin marcas. Para incluir la revisión en curso, imprima desde la ficha abierta. ' + $('print-help').textContent;
       document.title = `${card.name} · Imprimir · Criterios de referencia`;
       $('print-content').hidden = false; $('print-help').hidden = false; $('print-document').disabled = false;$('share-print').disabled=false;
     } catch (error) {

@@ -1,0 +1,187 @@
+/* Preferencias de lectura. Cada modo conserva intactas las páginas originales y el impreso. */
+@media screen {
+  :root {
+    --ap-surface:#fff;
+    --ap-paper:#f6f9fc;
+    --ap-border:#bccfdd;
+    --ap-active:#e5f3ff;
+    --ap-accent:#075e91;
+    --ap-ink:#153c59;
+    --ap-muted:#526a7a;
+    --ap-control:#086999;
+    --ap-on:#fff;
+    --ap-sample:16px;
+  }
+  html[data-theme=dark] {
+    color-scheme:dark;
+    --ap-surface:#182d3e;
+    --ap-paper:#102334;
+    --ap-border:#496477;
+    --ap-active:#1d405a;
+    --ap-accent:#95d7ff;
+    --ap-ink:#f0f6fc;
+    --ap-muted:#becfdc;
+    --ap-control:#8fd3fa;
+    --ap-on:#08263c;
+    --ap-line:#345065;
+    --ap-subtle:#20384b;
+    --ap-warning:#ffda95;
+    --ap-warning-bg:#3d3021;
+    --ap-success:#a8ebcd;
+    --ap-success-bg:#193d36;
+    --ap-alert:#ffb7ad;
+    --ap-alert-bg:#492a30;
+    --navy:#ecf7ff;--navy-dark:#f2f7fb;--navy-soft:#d1e7f8;
+    --ink:#e2edf6;--line:var(--ap-line);--soft-line:#2c4659;--muted:var(--ap-muted);
+    --teal:var(--ap-accent);--teal-light:#1a384e;--teal-pale:#1a384e;--blue-pale:#1a384e;
+    --amber:var(--ap-warning);--amber-pale:var(--ap-warning-bg);
+    --red:var(--ap-alert);--red-pale:var(--ap-alert-bg);
+    --bg:#0e2030;--canvas:#0e2030;--paper:var(--ap-surface);
+    --shadow:0 5px 16px #030a101f;
+    background:var(--canvas);color:var(--ink);accent-color:var(--ap-accent);
+  }
+  .appearance-toggle {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;
+    min-height:44px;padding:8px 12px;cursor:pointer;border-radius:9px;
+    background:var(--ap-surface);border:1px solid var(--ap-border);color:var(--ap-accent);
+    font:650 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .appearance-toggle svg{width:21px;height:21px;flex:none}
+  .appearance-toggle:hover{background:var(--ap-active)}
+  .app-header .appearance-toggle{order:3;color:#fff;background:#ffffff0d;border-color:#ffffff78}
+  .app-header .appearance-toggle:hover{background:#ffffff20}
+  @media(max-width:1210px) {
+    .appearance-toggle {padding:8px}
+    .appearance-toggle>span{display:none}
+  }
+  @media(max-width:1030px){
+    .app-header .header-inner>.brand{flex:1 1 0;min-width:0}
+    .app-header .header-inner>.appearance-toggle{order:0;flex:none}
+    .app-header .header-inner{column-gap:10px}
+    .app-header .utility-nav{flex-basis:100%}
+  }
+  @media(max-width:370px){
+    .app-header .brand-words strong{font-size:17px}
+    .topbar .topbar-actions{gap:4px}
+    .topbar-actions .install-guide-btn>span:first-child{display:none}
+  }
+  .appearance-open{overflow:hidden}
+  .appearance-dialog:not([open]){display:none}
+  .appearance-dialog[open] {
+    display:block;position:fixed;inset:0;z-index:9990;margin:auto;padding:0;box-sizing:border-box;
+    width:min(404px,calc(100% - 28px));height:fit-content;max-height:90vh;max-height:90dvh;
+    border-radius:19px;border:1px solid var(--ap-border);background:var(--ap-surface);color:var(--ap-ink);
+    box-shadow:0 16px 72px #06152155;overscroll-behavior:contain;overflow:auto;
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .appearance-dialog::backdrop{background:#030d19a3}
+  .appearance-body{padding:23px}
+  .appearance-dialog h2{margin:0;color:var(--ap-ink);font-size:23px;line-height:1.3}
+  .appearance-hint{font-size:14px;color:var(--ap-muted);margin:7px 0 19px}
+  .appearance-dialog fieldset{padding:0;border:0;margin:0 0 16px;min-width:0}
+  .appearance-dialog legend{color:var(--ap-ink);font-size:14px;font-weight:700;margin:0 0 8px;padding:0}
+  .appearance-dialog label{
+    display:flex;cursor:pointer;align-items:center;gap:12px;min-height:44px;
+    border-radius:10px;border:1px solid var(--ap-border);color:var(--ap-ink);background:var(--ap-surface);
+  }
+  .appearance-dialog label.is-active{
+    color:var(--ap-accent);border-color:var(--ap-accent);background:var(--ap-active);box-shadow:inset 0 0 0 1px var(--ap-accent);
+  }
+  .appearance-mode{padding:13px}
+  .appearance-mode+.appearance-mode{margin-top:8px}
+  .appearance-mode b{font-size:15px;display:block}
+  .appearance-mode small{display:block;font-size:13px;color:var(--ap-muted);line-height:1.35;margin-top:2px}
+  .appearance-mode svg{width:23px;height:23px;flex:none;color:var(--ap-accent)}
+  .appearance-mode input{flex:none;width:19px;height:19px;margin:0 0 0 auto;accent-color:var(--ap-accent)}
+  .appearance-sizes>div{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .appearance-sizes label{position:relative;justify-content:center;font-size:14px;font-weight:600}
+  .appearance-sizes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+  .appearance-dialog label:focus-within,.appearance-close:focus-visible,.appearance-toggle:focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
+  .appearance-dialog .appearance-mode input:focus{outline:none}
+  .appearance-sample{margin:8px 0 0;color:var(--ap-muted);text-align:center;font-size:var(--ap-sample)}
+  .appearance-close{cursor:pointer;font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    min-height:46px;width:100%;border:0;border-radius:10px;background:var(--ap-control);color:var(--ap-on)}
+  @media(max-width:380px){.appearance-body{padding:17px}.appearance-mode{padding:11px;gap:10px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body *,body *::before,body *::after{transition-duration:0s!important;animation-duration:.001s!important;animation-iteration-count:1!important}}
+  html[data-reading=large]{--ap-sample:18px;--ap-minor:15px;--ap-title:21px}
+  html[data-reading=larger]{--ap-sample:21px;--ap-minor:17px;--ap-title:23px}
+  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-text,.guide-note,.guide-original,.guide-route-option,.full-source-text,.card-excerpt,.result-card h3,.ficha-card h3,.card-description,.card-open,.open-card,.detail-body p,.detail-body li,.reading-field .source-paragraph,.reading-table-cell,.reading-equation,.source-metadata dd,.quick-population,.quick-meta strong,.definition-list dd,.reference-content,.content-list,.source-choice-document,.code-entry h3,.code-entry p,.source-panel p,.edus-guidance-body,.documentary-text pre,.review-supplement li,.source-paragraph,.source-metadata-intro,.priority-panel p,.success-criterion p,.topic-intro p,.card-main h3){
+    font-size:var(--ap-sample)!important;line-height:1.56!important;overflow-wrap:anywhere;-webkit-line-clamp:unset;max-height:none;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-group-title,.reading-field-heading,.quick-block h4,.source-panel h3,.source-choice strong,.checklist-header h2,.card-main h3,.ficha-card h3,.detail-body .detail-section h3){
+    font-size:var(--ap-title)!important;line-height:1.4!important;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice-label,.source-choice span,.checklist-footnote,.requirements-included,.card-specialty,.detail-specialty,.topic-source-summary,.detail-body small,.detail-body .small-text,.source-meta,.code-role,.detail-code-entry,.detail-body .feedback-inline,.source-metadata dt,.reading-table-context,.review-page-links,.guide-related,.checklist-general-link,.topic-label){
+    font-size:var(--ap-minor)!important;line-height:1.48!important;overflow-wrap:anywhere;
+  }
+  html[data-theme=dark] :focus-visible {outline-color:#91dcff!important}
+  html[data-theme=dark] ::selection {background:#b8e5ff;color:#082c43}
+  html[data-theme=dark] :is(kbd,select,option,textarea,input:not([type=radio],[type=checkbox],[type=range]),.searchbox,.search-field) {
+    background-color:var(--ap-paper)!important;color:var(--ap-ink)!important;border-color:#69869c!important;
+  }
+  html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#aac1d3!important;opacity:1}
+  html[data-theme=dark] :is(.search-field,.searchbox):focus-within{box-shadow:0 0 0 3px #6bb9ec66;border-color:var(--ap-accent)!important}
+  html[data-theme=dark] a:hover {color:#cdf0ff}
+  html[data-theme=dark] :is(.toast,.skip-link){background:#caebff;color:#0e344b}
+  html[data-theme=dark] :is(.toast,.skip-link) a{color:#0e344b}
+  html[data-theme=dark] :is(.appearance-toggle,.appearance-close,.appearance-dialog label){transition:none}
+}
+@media print {
+  .appearance-toggle,.appearance-dialog,.appearance-dialog[open]{display:none!important}
+  html[data-theme]{color-scheme:light;background:white!important}
+}
+/* Criterios de referencia. Los documentos originales conservan su fondo. */
+@media screen {
+  html[data-theme=dark] :is(.app-header,.viewer-header){background:#142c40;border-color:#3a607d}
+  html[data-theme=dark] :is(.app-updated,.brand-words small,.utility-nav a){color:#d2e7f6}
+  html[data-theme=dark] :is(.search-panel,.app-footer){background:#19374e;color:var(--ap-ink);border-color:var(--ap-border)}
+  html[data-theme=dark] :is(.catalog-toolbar,.info-panel,.topic-sources,.versions-panel,.checklist-panel,.source-panel,.empty-state,.feedback-panel,.specialty-general,.reference-column,.reference-content,.specialty-general-source,.review-supplement,.general-requirements,.source-choice,.result-card,.guide-card,.source-card,.about-panel,.release-notice,.documentary-text,.install-dialog,.pdf-action-dialog,.print-session-dialog,.reader,.page-nav,.data-error,.comparison-column,.guide-route-option,.loading-card,.install-device-panel){
+    color:var(--ink);background:var(--ap-surface);border-color:var(--line);
+  }
+  html[data-theme=dark] :is(.catalog-note,.card-specialty,.guide-note,.small-text,.button-subtle,.card-excerpt,.sort-control,.sort-fixed,.catalog-tabs button:not([aria-selected=true]),.source-choice-document,.source-metadata dt,.detail-specialty,.source-group-title,.source-card-id,.source-choice-label,.applicability-note,.reference-tabs button:not([aria-selected=true]),.source-coverage,.source-selection-note,.checklist-footnote,.progress-caption,.checklist-group-source,.checklist-group-title,.requirements-included,.review-subtitle,.full-text-label,.document-status-note,.guide-related,.guide-route-name,.source-navigation-note,.checklist-general-link,.document-choice-intro,.specialty-general-intro,.card-footer,.empty-state p,.topic-source-summary,.footer-credit,.footer-author,.install-intro,.install-note,.install-browser-note,.install-inline-fallback,.reader-note,.print-help,#share-status,#metadata,.pdf-action-help,.intro-copy,.author-block,.documentary-text h4,.guide-card p,.source-card p,.about-panel p,.edus-guidance-scope,.comparison-field,.topic-intro p,.pick-meta){
+    color:var(--ap-muted)!important;
+  }
+  html[data-theme=dark] :is(.results-heading,.catalog-tabs,.card-footer,.reference-tabs,.detail-topbar,.checklist-header,.checklist-progress,.checklist-actions,.checklist-group,.checklist-item,.checklist-group-title,.source-metadata,.topic-intro,.guide-card,.specialty-general-source-header,.documentary-text-body,.edus-originals,.general-requirements-group,.source-choice,.edus-guidance-body,.source-card-header,.footer-links,.review-controls,.install-header,.source-actions){border-color:var(--line)!important}
+  html[data-theme=dark] :is(.search-field,.filter-field,.filter-control,.clear-search,.button-secondary,.button-subtle,.topic-chip,.icon-button,.install-device-tabs button,.favorite-toggle,.active-filter,.review-page-links>a,.viewer-header button,.actions button,.actions a,.page-nav button,.install-entry,.pdf-action-buttons button,.print-session-actions button,.version-option,.release-notice-actions button){
+    border-color:var(--ap-border);background:var(--ap-subtle);color:var(--ap-accent);
+  }
+  html[data-theme=dark] :is(.button-primary,.app-header .install-entry:hover,.install-device-tabs button[aria-selected=true],.catalog-tabs button[aria-selected=true],.reference-tabs button[aria-selected=true],.topic-chip.active,.topic-chip:hover,.version-option.is-selected,.favorite-toggle.is-favorite,.release-notice-actions button:first-child) {
+    color:var(--ap-on);background:var(--ap-control);border-color:var(--ap-control)
+  }
+  html[data-theme=dark] :is(.card-main,.checklist-text,.checklist-item,.source-metadata dd,.source-choice strong,.guide-route-option span,.content-list li,.full-source-text,.review-supplement li,.review-supplement h4,.guide-original,.install-steps li,.edus-guidance-body,.checklist-header h2,.detail-screen h1,.result-card h3,.general-requirements-content,.reference-content p,.doc-heading h1,.install-header h2,.info-page-heading h1,.changes-list li,.changes-list strong,.guide-card h3,.source-card h3,.about-panel h2,.source-panel h3){color:var(--ink)}
+  html[data-theme=dark] :is(.topic-source-count,.badge,.source-choice-action,.reference-tabs button span,.catalog-tabs button span,.nav-count,.empty-symbol,.intro-seal,.study-type,.section-number,.install-browser-note,.install-tip,.offline-note,.checklist-tag,.documentary-text>summary,.checklist-eyebrow,.edus-guidance,.requirements-included,.guide-route-option:has(input:checked),.review-page-links>a,.source-choice.is-selected,.install-note,.guide-notice,.catalog-note,.general-requirements-icon,.source-navigation-note,.document-comparison,.previous-review,.related-topic,.applicability-note,.topic-sources.document-switcher,.topic-sources.source-choice-required,.single-reading .checklist-group-title,.single-reading .checklist-item:has(input:checked),.specialty-general-heading,.general-requirements>summary,.install-device-tabs){
+    color:var(--ap-accent);background:var(--ap-subtle);border-color:var(--ap-border)
+  }
+  html[data-theme=dark] :is(.guide-original,.checklist-progress,.checklist-actions,.full-source-text,.install-steps li,.documentary-text-body,.comparison-column,.checklist-header,.single-reading .checklist-item,.single-reading .checklist-items,.general-requirements-content,.source-metadata,.source-choice,.edus-originals,.edus-guidance-body,.comparison-part,.image-wrap,.review-controls,.checklist-reset){background:var(--ap-paper);border-color:var(--line)}
+  html[data-theme=dark] :is(.eyebrow,.source-card a:not(.button-primary),.source-card-id,.checklist-reset button,.open-card,.guide-related a,.general-source-link,.review-page-links a,.install-help-link,.footer-email,.footer-links a,.footer-links button,.footer-author strong,.edus-guidance-sources a,.edus-guidance-label,.edus-guidance h3,.text-button,.documentary-text>summary,.checklist-general-link,.specialty-general-heading,.general-requirements summary,.guide-route-name,.back-link,.source-choice-label,.source-choice-action,.checklist-group-title,.checklist-header .checklist-eyebrow,.card-main h3,.guide-routes legend,.source-choice .source-choice-priority,.comparison-field strong,.guide-route-option strong,.active-document-label){color:var(--ap-accent)!important}
+  html[data-theme=dark] :is(.result-card,.source-choice,.guide-route-option,.install-device-tabs button,.viewer-header button,.actions button,.page-nav button,.button-secondary,.topic-chip,.icon-button):is(:hover,:focus-visible,.is-selected){border-color:var(--ap-accent);box-shadow:inset 0 0 0 1px var(--ap-accent)}
+  html[data-theme=dark] :is(.badge-priority,.badge-review,.badge-unverified,.checklist-tag.conditional,.checklist-tag.priority,.source-choice-limits,.source-choice-unverified,.source-unverified,.pick-warning,.source-selection-note,.document-status-note,.review-state,.previous-review){color:var(--ap-warning)!important;background:var(--ap-warning-bg);border-color:#7b633f}
+  html[data-theme=dark] :is(.badge-urgent,.checklist-tag.urgent,.priority-panel.urgent,.data-error){color:var(--ap-alert)!important;background:var(--ap-alert-bg);border-color:#8c565b}
+  html[data-theme=dark] :is(.badge-current,.checklist-tag.desirable,.badge-routine,.single-reading .checklist-item:has(input:checked)){color:var(--ap-success);background:var(--ap-success-bg);border-color:#497566}
+  html[data-theme=dark] .single-reading .checklist-item:has(input:checked) .checklist-text{color:var(--ap-success)!important}
+  html[data-theme=dark] .progress-track{background:#416175}
+  html[data-theme=dark] .progress-track>*{background:var(--ap-accent)}
+  html[data-theme=dark] .image-wrap img{background:white}
+
+  html[data-theme=dark] :is(.result-card .card-footer,.active-document-label,.priority-panel,.checklist-reset button,.installation-help-button.installation-help-header){
+    color:var(--ap-accent);background:var(--ap-subtle);border-color:var(--ap-border)
+  }
+  html[data-theme=dark] :is(#install-title,.feedback-panel h2,.install-device-panel h3,.install-browser-note strong,.install-header span,.active-document-label strong,.priority-panel strong,.footer-credit strong,.document-switcher label,.checklist-group-source a) {color:var(--ap-accent)}
+  html[data-theme=dark] :is(#catalog-notice p,.footer-credit small,.checklist-header p,.review-page-links span){color:var(--ap-muted)}
+  html[data-theme=dark] .catalog-tabs button[aria-selected=true]{color:var(--ap-on)!important}
+  html[data-theme=dark] .button-primary:is(a,button){color:var(--ap-on)!important}
+}
+@media screen {
+  html[data-theme=dark] :is(.doc-heading,.pdf-action-help,#pdf-action-close,#retry){background:var(--ap-surface);color:var(--ap-ink);border-color:var(--ap-border)}
+  html[data-theme=dark] :is(.reader #loading,.print-session-dialog h2,.pdf-action-dialog h2){color:var(--ap-accent)}
+  html[data-theme=dark] #notice{color:var(--ap-warning);background:var(--ap-warning-bg)}
+  html[data-theme=dark] :is(.pdf-action-dialog,.print-session-dialog,.install-dialog)::backdrop{background:#030d19a3}
+  html[data-theme=dark] :is(.pdf-action-dialog,.print-session-dialog) :is(button,a):not(#pdf-action-close,#print-session-close){
+    color:var(--ap-on)!important;background:var(--ap-control);border-color:var(--ap-control)
+  }
+  html[data-theme=light] :is(.catalog-tabs button:not([aria-selected=true]),.card-badges .badge:is(.badge-mixed,.badge-routine),.card-badges .badge:not(.badge-review,.badge-urgent,.badge-priority,.badge-current,.badge-regional,.badge-unverified),.footer-credit strong,.footer-credit span,.footer-links a,#app-version,.clear-search,.back-link,.priority-panel strong,.progress-caption span,.source-navigation-note,.source-metadata span,.source-card p,.about-panel p,.guide-card p,#install-close){
+    color:#405c71
+  }
+  html[data-theme=light] .single-reading .checklist-item:has(input:checked) .checklist-text{color:#395c6b}
+  html[data-theme=light] :is(input,textarea)::placeholder{color:#536c80;opacity:1}
+}

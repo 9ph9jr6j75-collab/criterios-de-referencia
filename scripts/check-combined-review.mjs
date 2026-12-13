@@ -20,7 +20,7 @@ const {checklistEntries}=await import('data:text/javascript;base64,'+Buffer.from
 const index=await fs.readFile(new URL('index.html',root),'utf8');
 const definitions=JSON.parse(await fs.readFile(new URL('data/topics.json',root),'utf8')).groups;
 const integratedAudit=JSON.parse(await fs.readFile(new URL('audits/2026-10-29-integrated-general-requirements.json',root),'utf8'));
-const names=['viewerURL','getChecked','checklist','reviewGroups','edusGuidanceHTML','reviewPageLinksHTML','reviewSupplementsHTML','checklistHTML','updateChecklist','generalRequirementsHTML','sourceTranscriptionHTML','documentChoiceRequired','applyDetailTab','renderDetail','referenceTemplate','missingTemplate','showScreen'];
+const names=['viewerURL','getChecked','checklist','reviewGroups','edusGuidanceHTML','reviewPageLinksHTML','reviewSupplementsHTML','checklistHTML','updateChecklist','generalRequirementsHTML','sourceTranscriptionHTML','documentChoiceRequired','applyDetailTab','startReview','saveReview','reviewControls','renderDetail','referenceTemplate','missingTemplate','showScreen'];
 const functions=names.map(name=>{
   const start=app.indexOf(`  function ${name}(`);assert(start>=0,name);
   const next=app.slice(start+1).search(/\n  (?:async )?function /);
@@ -52,7 +52,7 @@ function boot(allCards=cards){
   nodes.set('.header-support',headerSupport);nodes.set('.app-header',header);nodes.set('.app-updated',date);
   const catalogOnly=Array.from({length:2},()=>{const entry=new Node();entry.hidden=true;return entry;});
   const state={cards:allCards,sourceMap:new Map(sources.map(item=>[item.id,item])),recent:[],pendingDocumentChoice:'',topicIndex:allCards===cards?createTopicIndex(cards,definitions):{byCard:new Map()}};
-  const context={state,STORE:'test',sessionStorage:storage,localStorage:new Map(),checklistEntries,generalRequirementsForCard,specificRequirementsForCard,isCatalogCard,edusGuidanceForCard,reviewBuckets,reviewSupplements,
+  const context={state,STORE:'test',VERSION:'test',sessionStorage:storage,localStorage:new Map(),checklistEntries,generalRequirementsForCard,specificRequirementsForCard,isCatalogCard,edusGuidanceForCard,reviewBuckets,reviewSupplements,
     $:selector=>nodes.get(selector),$$:selector=>selector==='[data-catalog-only]'?catalogOnly:selector==='[data-detail-tab]'||selector==='.utility-nav [data-nav]'?[]:inputs.filter(input=>selector.includes(':checked')?input.checked:true),
     safeRead:(store,key,fallback)=>store.get(key)??fallback,safeWrite:(store,key,value)=>store.set(key,value),
     esc:escape,arr:value=>Array.isArray(value)?value:value?[value]:[],icon:()=>'',
@@ -66,7 +66,20 @@ function boot(allCards=cards){
   // These content regressions inspect an explicitly selected document. The
   // unchosen-document gate is exercised separately in test-document-selection.
   const renderChosenDetail=(id,restoreReading=false)=>{state.pendingDocumentChoice=id;context.location.hash='#ficha/'+encodeURIComponent(id);context.renderDetail(id,restoreReading);};
-  return {context,renderChosenDetail,storage,nodes,inputs,panel,messages,details,date,catalogOnly};
+  function savedReview(id,groups) {
+    const card=allCards.find(item=>item.id===id);
+    const key='test:review-v2:test:'+card.sourceId+':'+id;
+    storage.set(key,{key,cardId:id,groups,guide:{}});
+    return key;
+  }
+  function resume(id,groups) {
+    if(groups)savedReview(id,groups);
+    renderChosenDetail(id);
+    assert(inputs.every(input=>!input.checked),'La ficha se abre sin marcas.');
+    assert(panel.html.includes('id="resume-review"'),'Se ofrece recuperar la revisión solo al existir un borrador propio.');
+    nodes.get('#resume-review').listeners.click();
+  }
+  return {context,renderChosenDetail,storage,nodes,inputs,panel,messages,details,date,catalogOnly,resume,savedReview};
 }
 // Inspect hierarchy rather than matching the source template's punctuation.
 function hierarchy(html){
@@ -251,10 +264,10 @@ check('Las etiquetas de obligatoriedad y condición de los estudios se conservan
   assert(labels>100,'Se comprueban etiquetas reales de estudios y requisitos.');
 });
 check('Desplegar y volver a plegar la transcripción conserva el estado de lectura y las casillas',()=>{
-  const env=boot();env.storage.set('test:checks:n09-catarata',['item-1']);env.renderChosenDetail('n09-catarata');
+  const env=boot();env.resume('n09-catarata',{'n09-catarata':['item-1']});
   const details=env.nodes.get('#document-transcription');assert.equal(details.open,false);assert(details.listeners.toggle);
   details.open=true;details.listeners.toggle({target:details});assert.equal(env.context.state.detailTab,'full');
-  env.context.detailReading=()=>({detailTab:'full'});env.renderChosenDetail('n09-catarata',true);
+  env.context.detailReading=()=>({detailTab:'full'});env.context.state.returnReview=env.context.state.review;env.renderChosenDetail('n09-catarata',true);
   assert.equal(env.nodes.get('#document-transcription').open,true,'Volver del visor conserva el desplegado.');
   assert(env.inputs.find(input=>input.dataset.checkId==='item-1').checked);
   env.context.applyDetailTab('summary');assert.equal(env.nodes.get('#document-transcription').open,false);
@@ -282,26 +295,59 @@ check('La instalación solo aparece en el inicio y la fecha permanece visible al
 const selected={id:'main',name:'Patología',specialty:'Prueba',sourceId:'R01',pages:[20],checklist:[{id:'same',text:'ESPECÍFICO'}]};
 const general={id:'general',name:'Requisitos generales',category:'general',specialty:'Prueba',sourceId:'R01',pages:[4],criteria:['TEXTO GENERAL'],checklist:[{id:'same',text:'GENERAL',legacyIds:['old']}]};
 const foreign={...general,id:'foreign',sourceId:'N19',checklist:[{id:'foreign',text:'AJENO'}]};
+check('Los requisitos compartidos se revisan por referencia. Solo se recuperan a solicitud expresa',()=>{
+  const env=boot([selected,general,{...selected,id:'other'}]);
+  env.storage.set('test:checks:general',['same']);
+  env.renderChosenDetail('main');
+  assert(env.inputs.every(input=>!input.checked));assert(!env.panel.html.includes('id="resume-review"'));
+  const markGeneral=()=>{const target=env.inputs.find(input=>input.dataset.checkCardId==='general');target.checked=true;env.panel.onchange({target});};
+  markGeneral();
+  env.renderChosenDetail('other');
+  assert(env.inputs.every(input=>!input.checked));assert(!env.panel.html.includes('id="resume-review"'));
+  markGeneral();
+  env.nodes.get('#reset-checklist').listeners.click();
+  env.resume('main');
+  assert(env.inputs.find(input=>input.dataset.checkCardId==='general').checked);
+  env.nodes.get('#new-review').listeners.click();
+  assert(env.inputs.every(input=>!input.checked));assert(!env.panel.html.includes('id="resume-review"'));
+});
+check('Endodoncia imprime las marcas de los requisitos odontológicos visibles en cada ficha',()=>{
+  const endodontics=cards.filter(card=>isCatalogCard(card)&&card.specialty==='Endodoncia');
+  assert.equal(endodontics.length,7);
+  const env=boot();
+  for(const card of endodontics){
+    env.renderChosenDetail(card.id);
+    const target=env.inputs[0];
+    assert(target && target.dataset.checkCardId!==card.id);
+    assert(!target.checked);
+    target.checked=true;env.panel.onchange({target});
+    let request;
+    env.context.printCard=options=>{request=options;};
+    env.nodes.get('#detail-print').listeners.click();
+    assert.equal(request.card.id,card.id);
+    assert.deepEqual(Array.from(request.checkedByCard[target.dataset.checkCardId]),[target.dataset.checkId]);
+  }
+});
 check('Marcar la patología no completa el progreso cuando falta revisar generales',()=>{
-  const env=boot([selected,general,foreign]);env.storage.set('test:checks:main',['same']);env.renderChosenDetail('main');
+  const env=boot([selected,general,foreign]);env.resume('main',{main:['same']});
   assert.equal(env.nodes.get('#check-progress-label').textContent,'1 de 2 casillas revisadas');
   assert.equal(env.nodes.get('#check-pending-label').textContent,'1 por revisar');
   assert(env.panel.html.indexOf('GENERAL')<env.panel.html.indexOf('ESPECÍFICO'));
   assert(!env.panel.html.includes('AJENO'));assert.equal(env.nodes.get('#document-transcription').open,false);
 });
 check('Eventos conservan por separado casillas con igual ID y las marcas históricas',()=>{
-  const env=boot([selected,general,foreign]);env.storage.set('test:checks:general',['old']);env.renderChosenDetail('main');
+  const env=boot([selected,general,foreign]);env.resume('main',{general:['old']});
   const generalInput=env.inputs.find(input=>input.dataset.checkCardId==='general'),mainInput=env.inputs.find(input=>input.dataset.checkCardId==='main');
   assert(generalInput.checked);assert(!mainInput.checked);mainInput.checked=true;env.panel.onchange({target:mainInput});
-  assert.deepEqual(Array.from(env.storage.get('test:checks:main')),['same']);assert.deepEqual(env.storage.get('test:checks:general'),['old']);
+  assert.deepEqual(Array.from(env.context.state.review.groups.main),['same']);assert.deepEqual(env.context.state.review.groups.general,['old']);
   generalInput.checked=false;env.panel.onchange({target:generalInput});
-  assert.deepEqual(Array.from(env.storage.get('test:checks:general')),[]);assert.deepEqual(Array.from(env.storage.get('test:checks:main')),['same']);
-  env.renderChosenDetail('main');assert(!env.inputs.find(input=>input.dataset.checkCardId==='general').checked);assert(env.inputs.find(input=>input.dataset.checkCardId==='main').checked);
+  assert.deepEqual(Array.from(env.context.state.review.groups.general),[]);assert.deepEqual(Array.from(env.context.state.review.groups.main),['same']);
+  env.resume('main');assert(!env.inputs.find(input=>input.dataset.checkCardId==='general').checked);assert(env.inputs.find(input=>input.dataset.checkCardId==='main').checked);
 });
 check('Desmarcar todas las casillas elimina solo los grupos mostrados, sin tocar otra fuente',()=>{
-  const env=boot([selected,general,foreign]);for(const id of ['main','general','foreign'])env.storage.set(`test:checks:${id}`,['same']);
-  env.renderChosenDetail('main');env.nodes.get('#reset-checklist').listeners.click();
-  assert.deepEqual(Array.from(env.storage.get('test:checks:main')),[]);assert.deepEqual(Array.from(env.storage.get('test:checks:general')),[]);assert.deepEqual(env.storage.get('test:checks:foreign'),['same']);
+  const env=boot([selected,general,foreign]);const otherKey=env.savedReview('foreign',{foreign:['same']});
+  env.resume('main',{main:['same'],general:['same']});env.nodes.get('#reset-checklist').listeners.click();
+  assert.equal(Object.keys(env.context.state.review.groups).length,0);assert.deepEqual(env.storage.get(otherKey).groups.foreign,['same']);
   assert.equal(env.nodes.get('#check-progress-label').textContent,'0 de 2 casillas revisadas');assert(env.nodes.get('#reset-checklist').disabled);
   assert.match(env.panel.html,/>Desmarcar todas las casillas<\/button>/);assert.match(env.messages.at(-1),/desmarcaron todas las casillas/);
 });
@@ -312,7 +358,7 @@ check('Generales sin casillas siguen abiertos y no se presentan como revisión c
   assert(existing);const unstructured={...existing,checklist:[]};delete unstructured.reviewNotes;
   const caseCards=cards.map(card=>card.id===unstructured.id?unstructured:card);
   const main=caseCards.find(card=>generalRequirementsForCard(card,caseCards).some(item=>item.id===unstructured.id));assert(main);
-  const env=boot(caseCards);env.storage.set('test:checks:'+main.id,env.context.checklist(main).map(item=>item.id));env.renderChosenDetail(main.id);
+  const env=boot(caseCards);env.resume(main.id,{[main.id]:env.context.checklist(main).map(item=>item.id)});
   assert.equal(env.nodes.get('#check-pending-label').textContent,'Revise también el texto general');
   const {elements}=hierarchy(env.panel.html),supplement=elements.find(node=>node.markup.includes('data-supplement-card="'+unstructured.id+'"'));
   assert(supplement&&visibleInitially(supplement),'Los generales sin casillas se leen antes de desplegar la transcripción.');
@@ -343,7 +389,7 @@ check('Catarata N09 muestra sus siete generales antes de los seis criterios cons
   const generalIds=card.checklist.filter(item=>item.kind==='general').map(item=>item.id);
   const specificIds=['item-1','item-2','item-3','item-4','item-5','item-6'];
   assert.equal(generalIds.length,7);assert.deepEqual(card.checklist.filter(item=>item.kind!=='general').map(item=>item.id),specificIds);
-  env.storage.set('test:checks:'+card.id,specificIds);env.renderChosenDetail(card.id);
+  env.resume(card.id,{[card.id]:specificIds});
   const groups=env.context.reviewGroups(card);
   assert.deepEqual(Array.from(groups,group=>({source:group.card.sourceId,general:group.general,count:group.entries.length})),[{source:'N09',general:true,count:7},{source:'N09',general:false,count:6}]);
   assert.deepEqual(env.inputs.map(input=>input.dataset.checkId),[...generalIds,...specificIds]);
@@ -358,8 +404,8 @@ check('Catarata N09 muestra sus siete generales antes de los seis criterios cons
   assert.match(pending,/Fuente N09\. Pág\. 7\./);assert(!/Fuente R01|Fuente R03/.test(pending));
   const template=env.context.referenceTemplate(card);assert.match(template,/Revisar también los requisitos generales/);assert.match(template,/Pág\. 7/);
   const first=env.inputs[0];first.checked=true;env.panel.onchange({target:first});
-  assert.deepEqual(new Set(env.storage.get('test:checks:'+card.id)),new Set([...specificIds,generalIds[0]]));
-  env.renderChosenDetail(card.id);
+  assert.deepEqual(new Set(env.context.state.review.groups[card.id]),new Set([...specificIds,generalIds[0]]));
+  env.resume(card.id);
   assert.equal(env.nodes.get('#check-progress-label').textContent,'7 de 13 casillas revisadas');
   assert(env.inputs.find(input=>input.dataset.checkId===generalIds[0]).checked);
   for(const id of specificIds)assert(env.inputs.find(input=>input.dataset.checkId===id).checked,'Conservar la revisión específica '+id);
@@ -378,13 +424,13 @@ check('Las cuatro incorporaciones auditadas conservan todas las marcas específi
     const card=cards.find(item=>item.id===id),change=integratedAudit.changes.find(item=>item.cardId===id),env=boot();assert(card&&change);
     const originals=change.before.checklist,oldIds=originals.map(item=>item.id);
     assert.equal(originals.length,want.specific);assert.deepEqual(specificRequirementsForCard(card).checklist,originals);
-    env.storage.set('test:checks:'+id,oldIds);env.renderChosenDetail(id);
+    env.resume(id,{[id]:oldIds});
     const groups=env.context.reviewGroups(card);
     assert.deepEqual(Array.from(groups,group=>({source:group.card.sourceId,general:group.general,count:group.entries.length})),[{source:want.source,general:true,count:want.general},{source:want.source,general:false,count:want.specific}]);
     assert.equal(env.nodes.get('#check-progress-label').textContent,`${want.specific} de ${want.general+want.specific} casillas revisadas`);
     assert.equal(env.nodes.get('#check-pending-label').textContent,`${want.general} por revisar`);
     assert(env.inputs.slice(0,want.general).every(item=>!item.checked));assert(env.inputs.slice(want.general).every(item=>item.checked));
-    const first=env.inputs[0];first.checked=true;env.panel.onchange({target:first});env.renderChosenDetail(id);
+    const first=env.inputs[0];first.checked=true;env.panel.onchange({target:first});env.resume(id);
     for(const oldId of oldIds)assert(env.inputs.find(item=>item.dataset.checkId===oldId).checked,id+': revisión previa conservada.');
     assert.equal(env.nodes.get('#check-progress-label').textContent,`${want.specific+1} de ${want.general+want.specific} casillas revisadas`);
   }

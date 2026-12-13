@@ -50,7 +50,9 @@ function boot(allCards=cards){
   const date=new Node(),headerSupport=new Node(),header=new Node();
   date.parentElement=headerSupport;headerSupport.parentElement=header;
   nodes.set('.header-support',headerSupport);nodes.set('.app-header',header);nodes.set('.app-updated',date);
-  const catalogOnly=Array.from({length:2},()=>{const entry=new Node();entry.hidden=true;return entry;});
+  const catalogOnly=[new Node()];
+  catalogOnly[0].hidden=true;
+  catalogOnly[0].dataset.catalogOnly='';
   const state={cards:allCards,sourceMap:new Map(sources.map(item=>[item.id,item])),recent:[],pendingDocumentChoice:'',topicIndex:allCards===cards?createTopicIndex(cards,definitions):{byCard:new Map()}};
   const context={state,STORE:'test',VERSION:'test',sessionStorage:storage,localStorage:new Map(),checklistEntries,generalRequirementsForCard,specificRequirementsForCard,isCatalogCard,edusGuidanceForCard,reviewBuckets,reviewSupplements,
     $:selector=>nodes.get(selector),$$:selector=>selector==='[data-catalog-only]'?catalogOnly:selector==='[data-detail-tab]'||selector==='.utility-nav [data-nav]'?[]:inputs.filter(input=>selector.includes(':checked')?input.checked:true),
@@ -273,19 +275,25 @@ check('Desplegar y volver a plegar la transcripción conserva el estado de lectu
   env.context.applyDetailTab('summary');assert.equal(env.nodes.get('#document-transcription').open,false);
   assert(env.inputs.find(input=>input.dataset.checkId==='item-1').checked,'Plegar no cambia las marcas.');
 });
-check('La instalación solo aparece en el inicio y la fecha permanece visible al cambiar de pantalla',()=>{
+check('El navegador muestra un acceso a instalación en el inicio. La app instalada solo conserva la ayuda en la guía',()=>{
   const initialEntries=[...index.matchAll(/<[^>]*\bdata-catalog-only\b[^>]*>/g)].map(match=>match[0]);
-  assert.equal(initialEntries.length,2);assert(initialEntries.every(tag=>/\shidden(?:\s|>)/.test(tag)),'La instalación empieza oculta antes de resolver un enlace directo.');
+  assert.equal(initialEntries.length,1);assert(initialEntries.every(tag=>/\shidden(?:\s|>)/.test(tag)),'La instalación empieza oculta antes de resolver un enlace directo.');
   const header=index.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]||'';
   const footer=index.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]||'';
   const installationEntries=[...index.matchAll(/<[^>]*\bdata-install-(?:help|app)\b[^>]*>/g)].map(match=>match[0]);
-  assert.equal(installationEntries.length,2,'Solo existen instalar y ayuda en el encabezado del inicio.');
-  for(const tag of installationEntries)assert(header.includes(tag),'Cada acceso de instalación pertenece al encabezado.');
+  assert.deepEqual(installationEntries,initialEntries,'Solo hay un acceso directo a instalación y es exclusivo del inicio.');
+  assert(header.includes(installationEntries[0])&&header.includes('data-install-app'));
+  assert(!/data-install-help|Cómo instalar|App instalada/.test(header));
+  assert(header.includes('href="#guia"'),'La guía está en el encabezado.');
+  const guide=app.slice(app.indexOf('  function renderGuide('),app.indexOf('  function renderAbout('));
+  assert.match(guide,/<button\b[^>]*data-install-help[^>]*aria-haspopup="dialog"[^>]*>Cómo instalar la app<\/button>/);
   assert(!/data-install-(?:help|app)|footer-installation|Instalación de la app/.test(footer),'Ninguna ruta conserva una instalación al final.');
   const env=boot();assert(env.catalogOnly.every(entry=>entry.hidden),'Los enlaces directos no muestran instalación antes de la ruta.');
-  for(const screen of ['catalog','detail','catalog','info']){
+  for(const state of [undefined,'available','installed','available'])for(const screen of ['catalog','detail','catalog','info']){
+    env.catalogOnly[0].dataset.installState=state;
     env.context.showScreen(screen);
-    assert(env.catalogOnly.every(entry=>entry.hidden===(screen!=='catalog')),screen);
+    assert.equal(env.catalogOnly[0].dataset.catalogVisible,String(screen==='catalog'));
+    assert.equal(env.catalogOnly[0].hidden,screen!=='catalog'||state!=='available',screen+' · '+state);
     assert.equal(env.nodes.get('#catalog-screen').hidden,screen!=='catalog');
     assert.equal(env.nodes.get('#detail-screen').hidden,screen!=='detail');
     assert.equal(env.nodes.get('#info-screen').hidden,screen!=='info');

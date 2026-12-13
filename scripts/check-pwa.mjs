@@ -29,9 +29,11 @@ function boot(options={}) {
     showModal() { this.open=true; }
     close() { this.open=false;for(const callback of this.events.close||[])callback(); }
   }
-  const header=new Node('button'), footer=new Node('button'), help=new Node('button');
+  const header=new Node('button'), help=new Node('button');
   help.dataset.installHelp='';
-  for(const entry of [header,footer]) { entry.dataset.installApp='';entry.label=new Node('span');entry.children.push(entry.label);entries.push(entry); }
+  header.dataset={installApp:'',catalogOnly:''};header.hidden=true;
+  if(!options.loading)header.dataset.catalogVisible=String(!options.outsideCatalog);
+  header.label=new Node('span');header.children.push(header.label);entries.push(header);
   const brand=new Node('a'), body=new Node('body');
   doc=new Node('document');Object.assign(doc,{body,baseURI:'https://example.test/criterios/index.html?private=omit#ficha/n09-catarata',hidden:false});
   doc.getElementById=id=>ids.get(id)||null;doc.createElement=tag=>new Node(tag);
@@ -41,11 +43,21 @@ function boot(options={}) {
   win.isSecureContext=true;
   const nav={userAgent:'Mozilla/5.0 Chrome/130.0',platform:'Linux',maxTouchPoints:0,standalone:options.iosStandalone,clipboard:{writeText:async value=>copied.push(value)}};
   vm.runInNewContext(source,{window:win,document:doc,navigator:nav,URL});
-  return {doc,win,media,entries,header,footer,help,ids,queries,copied};
+  return {doc,win,media,entries,header,brand,help,ids,queries,copied};
 }
 
+const loading=boot({loading:true});
+assert.equal(loading.header.hidden,true,'Se espera a conocer la pantalla antes de ofrecer instalación.');
+const info=boot({outsideCatalog:true});
+await info.win.fire('pageshow');await info.doc.fire('visibilitychange');
+assert.equal(info.header.hidden,true,'Un cambio de visibilidad no muestra el acceso fuera del catálogo.');
+info.header.dataset.catalogVisible='true';await info.win.fire('pageshow');
+assert.equal(info.header.hidden,false);
 const env=boot({fullscreen:true});
 assert.equal(env.header.disabled,false,'Browser fullscreen is not an installed app');
+assert.equal(env.header.hidden,false);
+assert.equal(env.header.attrs['aria-label'],'Instalar app');
+assert.equal(env.header.attrs['aria-disabled'],'false');
 assert.deepEqual(env.queries,['(display-mode: standalone)']);
 assert.equal(env.ids.has('install-dialog'),false,'No unsolicited installation dialog');
 await env.doc.fire('click',{target:env.header});
@@ -71,10 +83,11 @@ assert.deepEqual(env.copied,['https://example.test/criterios/index.html'],'Share
 await env.win.fire('appinstalled');
 await env.win.fire('pageshow');
 await env.doc.fire('visibilitychange');
-assert(env.entries.every(entry=>!entry.disabled&&entry.label.textContent==='Instalar app'),'An install request must not latch an installed state in a browser tab');
+assert(env.entries.every(entry=>!entry.hidden&&!entry.disabled&&entry.label.textContent==='Instalar app'),'An install request must not latch an installed state in a browser tab');
 assert.equal(dialog.open,true,'appinstalled also keeps instructions open after userChoice');
 assert.equal(native.hidden,true,'A consumed native event remains hidden');
 await env.ids.get('install-close').fire('click');
+assert.equal(env.doc.activeElement,env.header,'El foco regresa a Instalar app cuando sigue visible.');
 await env.doc.fire('click',{target:env.header});
 assert.equal(dialog.open,true,'Installation help can be reopened after an incomplete request');
 const choiceFirst=boot();
@@ -91,13 +104,20 @@ assert.equal(unsolicited.ids.has('install-dialog'),false,'appinstalled does not 
 assert(unsolicited.entries.every(entry=>!entry.disabled));
 const standalone=boot({standalone:true});assert(standalone.entries.every(entry=>entry.disabled));
 const ios=boot({iosStandalone:true});assert(ios.entries.every(entry=>entry.disabled));
-const transitioned=boot();transitioned.media.matches=true;await transitioned.media.fire('change');assert(transitioned.entries.every(entry=>entry.disabled));
+const transitioned=boot();transitioned.header.focus();transitioned.media.matches=true;await transitioned.media.fire('change');assert(transitioned.entries.every(entry=>entry.disabled));
+assert.equal(transitioned.doc.activeElement,transitioned.brand,'Si desaparece el botón con foco, el enlace de inicio recibe el foco.');
 for(const app of [standalone,ios,transitioned]){
+  await app.win.fire('pageshow');await app.doc.fire('visibilitychange');
+  assert(app.header.hidden&&app.header.disabled);
+  assert.equal(app.header.attrs['aria-disabled'],'true');
+  assert.equal(app.header.dataset.installState,'installed');
+  await app.doc.fire('click',{target:app.header});
+  assert.equal(app.ids.has('install-dialog'),false,'El botón oculto no inicia instalación.');
   assert.equal(app.help.disabled,false,'La ayuda permanece disponible cuando la app está instalada.');
   await app.doc.fire('click',{target:app.help});
   const helpDialog=app.ids.get('install-dialog');
   assert.equal(helpDialog.open,true,'Las instrucciones se pueden consultar después de instalar.');
-  assert(app.entries.every(entry=>entry.disabled&&entry.label.textContent==='App instalada'),'Consultar la ayuda no reactiva los botones de instalación.');
+  assert(app.entries.every(entry=>entry.hidden&&entry.disabled&&entry.label.textContent==='Instalar app'),'Consultar la guía no reactiva el acceso ni muestra un rótulo de app instalada.');
   const nativeButton=app.ids.get('install-native');assert.equal(nativeButton.hidden,true,'La ayuda instalada no ofrece instalar de nuevo.');
   let unexpectedPrompts=0;
   await app.win.fire('beforeinstallprompt',{prompt:async()=>{unexpectedPrompts++;},preventDefault(){}});
@@ -111,7 +131,15 @@ for(const app of [standalone,ios,transitioned]){
   await app.ids.get('install-close').fire('click');assert.equal(helpDialog.open,false);assert.equal(app.doc.activeElement,app.help,'Cerrar devuelve el foco al acceso permanente de ayuda.');
 }
 transitioned.media.matches=false;await transitioned.media.fire('change');
-assert(transitioned.entries.every(entry=>!entry.disabled&&entry.label.textContent==='Instalar app'),'Returning to browser mode does not retain a stale installed state');
+assert(transitioned.entries.every(entry=>!entry.hidden&&!entry.disabled&&entry.label.textContent==='Instalar app'),'Returning to browser mode does not retain a stale installed state');
+const switched=boot();await switched.doc.fire('click',{target:switched.header});
+await switched.win.fire('beforeinstallprompt',{prompt:async()=>{}});
+switched.media.matches=true;await switched.media.fire('change');
+assert(switched.header.hidden&&switched.ids.get('install-native').hidden);
+await switched.ids.get('install-close').fire('click');
+assert.equal(switched.doc.activeElement,switched.brand,'Al cerrar se evita enfocar un botón que acaba de ocultarse.');
+switched.media.matches=false;await switched.media.fire('change');
+assert(switched.ids.get('install-native').hidden,'La solicitud nativa anterior no se reutiliza al cambiar de modo.');
 const browserHelp=boot();await browserHelp.doc.fire('click',{target:browserHelp.help});assert.equal(browserHelp.ids.get('install-dialog').open,true,'La ayuda también funciona antes de instalar.');
 assert(browserHelp.entries.every(entry=>!entry.disabled),'La ayuda no cambia el estado real de instalación.');
 console.log(JSON.stringify({ok:true,checks:'PWA request event order, standalone confirmation, restored browser state, safe share URL and persistent installation help'}));

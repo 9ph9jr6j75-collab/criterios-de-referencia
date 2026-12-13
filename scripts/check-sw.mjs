@@ -92,11 +92,11 @@ await check('La precarga guarda inicio, visor, impresión e iconos con tipos cor
   }});
   await app.lifecycle('install');
   const cache=await app.caches.open(CURRENT);
-  for(const name of ['index.html','viewer.html','print.html','app.js','edus-guidance.js','referral-guide.js','review-content.js','print.js','print.css','document-screen.js','document-pages.js','print-session.js','print-session.css','pdf-actions.js','pdf-actions.css','printable-pdf.js','assets/icon-192-v12.png','data/cards.json']){
+  for(const name of ['theme.js','theme.css','local-documents.js','mobile.css','checklist.css','source-picker.css','index.html','viewer.html','print.html','app.js','edus-guidance.js','referral-guide.js','review-content.js','print.js','print.css','document-screen.js','document-pages.js','print-session.js','print-session.css','pdf-actions.js','pdf-actions.css','printable-pdf.js','assets/icon-192-v12.png','data/cards.json']){
     const stored=await cache.match(address(name));
     assert(stored,name);assert.equal(stored.redirected,false,name);assert.equal(stored.url,'',name);
   }
-  assert.equal(cache.entries.size,33);
+  assert.equal(cache.entries.size,39);
   assert(app.requests.every(({request})=>request.cache==='reload'));
 });
 
@@ -132,7 +132,7 @@ await check('Faltar un módulo nuevo aborta la actualización completa y deja in
  }
 });
 
-await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 33 recursos',async()=>{
+await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 39 recursos',async()=>{
   const app=harness({fetcher:async request=>{
     const name=new URL(request.url).pathname.slice(new URL(BASE).pathname.length)||'index.html';
     const type=name.endsWith('.html')?'text/html':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'application/json';
@@ -140,7 +140,7 @@ await check('Una instalación íntegra activa y reclama clientes solo después d
   }});
   await app.caches.open(LEGACY);await app.caches.open('otra-app');
   await app.lifecycle('install');assert.equal(app.skipped,1);assert.equal(app.claimed,0);assert.equal(app.cacheMap.has(LEGACY),true);
-  assert.equal((await app.caches.open(CURRENT)).entries.size,33);
+  assert.equal((await app.caches.open(CURRENT)).entries.size,39);
   await app.lifecycle('activate');assert.equal(app.claimed,1);assert.equal(app.cacheMap.has(LEGACY),false);assert.equal(app.cacheMap.has('otra-app'),true);
 });
 
@@ -278,9 +278,9 @@ await check('Una navegación sin red ofrece volver y reintentar, conserva la fic
   assert(!/<script/i.test(injected));assert(injected.includes('href="'+BASE+'"'));
 });
 
-await check('PDF, Word, páginas WebP, imágenes de documentos y otros orígenes quedan fuera del SW',async()=>{
+await check('Los archivos ajenos al catálogo y los documentos de otros orígenes quedan fuera del SW',async()=>{
   const app=harness();
-  for(const name of ['fuentes/original.pdf','fuentes/original.docx','assets/pages/N09/7.webp','assets/scan.png','assets/scan.jpg','desconocida.html','https://otro.example/index.html'])assert.equal(await app.get(name),null,name);
+  for(const name of ['fuentes/original.pdf','fuentes/original.docx','assets/pages/no-publicada.webp','assets/scan.png','assets/scan.jpg','desconocida.html','https://otro.example/index.html'])assert.equal(await app.get(name),null,name);
   assert.equal(await app.get('index.html',{method:'POST'}),null);
   assert.equal(app.requests.length,0);
 });
@@ -300,3 +300,12 @@ await check('La falta de almacenamiento o Cache-Control privado no bloquea ni gu
 });
 
 console.log(JSON.stringify({ok:true,checks,cache:CURRENT}));
+
+await check('Solo una descarga voluntaria permite consultar el PDF y la página guardada sin red',async()=>{
+ const app=harness(),cache=await app.caches.open(CURRENT);
+ for(const name of ['assets/documents/R01.pdf','assets/pages/N09/7.webp']){
+  await cache.put(address(name),new Response('contenido guardado'));
+  assert.equal(await (await app.get(name+'?v=1')).text(),'contenido guardado');
+ }
+ assert.equal(app.requests.length,0);
+});

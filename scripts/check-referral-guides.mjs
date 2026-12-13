@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 import * as catalog from '../catalog.js';
-import {guideReview, guideStorageKey, pdfPageURL} from '../referral-guide.js';
+import {guideReview, pdfPageURL} from '../referral-guide.js';
 import {compileGuideCatalog} from './guide-catalog.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -44,6 +44,14 @@ function checkPages(id,pages) {
   for (const page of pages) assert(Number.isInteger(page) && page > 0 && page <= pdfCounts[id], `${id}, pág. ${page}`);
 }
 function sections(card) { return [...card.referralGuide.general,...card.referralGuide.routes.flatMap(r => r.sections)]; }
+// Verificar las claves y el retorno reales de la interfaz con todas las rutas.
+const storage = new Map();
+const session = vm.createContext({
+  state:{}, STORE:'prueba', VERSION:release.appVersion, sessionStorage:storage, $:()=>null,
+  safeRead:(store,key,fallback)=>structuredClone(store.get(key) ?? fallback),
+  safeWrite:(store,key,value)=>store.set(key,structuredClone(value))
+});
+for (const name of ['startReview','saveReview']) vm.runInContext(productionFunction(app,name),session);
 const seenKeys = new Set();
 for (const card of guides) {
   const guide = card.referralGuide;
@@ -51,7 +59,9 @@ for (const card of guides) {
   assert(card.id.startsWith(card.sourceId.toLowerCase()+'-'), card.id);
   assert(catalog.isCatalogCard(card));
   assert.equal(bySource.get(card.sourceId).indexingStatus,'indexed');
-  assert(!seenKeys.has(guideStorageKey(card.id))); seenKeys.add(guideStorageKey(card.id));
+  session.startReview(card,false);
+  const activeKey=session.state.review.key;
+  assert(!seenKeys.has(activeKey)); seenKeys.add(activeKey);
   assert(guide.routes.length > 0 && new Set(guide.routes.map(r => r.name)).size === guide.routes.length,card.id);
   assert.deepEqual(card.pages, [...new Set(sections(card).flatMap(s => s.pages))].sort((a,b) => a-b), card.id);
   for (const s of sections(card)) {
@@ -87,6 +97,16 @@ for (const card of guides) {
       keys.push(...s.entries.map(e => e.key));
     }
     assert.equal(keys.length,new Set(keys).size,card.id+' '+route.name);
+    const recorded = {route:route.name,checked:keys.slice(0,1)};
+    session.state.review.guide=recorded;
+    session.saveReview();
+    session.startReview(card,false);
+    assert.equal(Object.keys(session.state.review.guide).length,0);
+    assert.deepEqual(session.state.previousReview.guide,recorded);
+    session.state.returnReview=session.state.previousReview;
+    session.startReview(card,true);
+    assert.deepEqual(session.state.review.guide,recorded);
+    assert.equal(session.state.previousReview,null);
   }
 }
 for (const card of cards) for (const link of card.relatedCards || []) {

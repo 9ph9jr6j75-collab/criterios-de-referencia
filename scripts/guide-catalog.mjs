@@ -33,6 +33,17 @@ export async function compileGuideCatalog(root) {
     'data/cards.json','data/topics.json','data/sources.json','data/release.json',
     'content/referral-guides.json','content/referral-sources.json'
   ].map(filename => readJSON(root, filename)));
+  // No distribuir enlaces de trabajo personales en datos, impresos ni copias.
+  if (/chatgpt\.com\/library|libraryFileId|libfile_|account_id=personal/i.test(JSON.stringify([sources,cards,guides,topics,metadata]))) {
+    throw Error('Se encontró un enlace personal. Sustituya la dirección por una fuente documental pública.');
+  }
+  for (const source of sources) {
+    for (const [field, extension] of [['localPdf','pdf'], ['originalDocx','docx']]) {
+      if (source[field] && source[field] !== 'assets/documents/' + source.id + '.' + extension) {
+        throw Error('La copia de ' + source.id + ' debe apuntar a su archivo publicado.');
+      }
+    }
+  }
   const bySource = new Map(sources.map(source => [source.id, source]));
   const byTopic = new Map(topics.groups.map(topic => [topic.id, topic]));
   const byCard = new Map(cards.map(card => [card.id, card]));

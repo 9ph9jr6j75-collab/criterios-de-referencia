@@ -55,6 +55,16 @@ try{
     if(name==='fixture'){assert.match(info,/Pages:\s+[4-9]/);assert.match(extracted,/áéíóú ÁÉÍÓÚ ñÑ üÜ/);assert.match(extracted,/>= 10 y <= 20/);}
     else{assert.ok(extracted.includes(selected.sourceId));assert.ok(extracted.includes('Revisado'));assert.ok(extracted.includes('Por revisar'));assert.ok(extracted.includes('Texto documental completo'));assert.ok(extracted.includes('Costa Rica'));}
   }
+  const local=cards.find(card=>card.id==='r03-oftalmologia-cataratas');
+  for(const base of ['https://9ph9jr6j75-collab.github.io/criterios-de-referencia/','https://criterios-referencia-dripssha.web.app/']){
+    const body=plain(buildPrintDocument({card:local,cards,sources,topics,release})).replaceAll('https://9ph9jr6j75-collab.github.io/criterios-de-referencia/',base);
+    const file=path.join(temp,'R03.pdf');
+    await fs.writeFile(file,createTextPdf(body+'\nhttps://otro.example/assets/documents/R03.docx'));
+    const links=execFileSync('pdfinfo',['-url',file],{encoding:'utf8'});
+    assert(links.includes(base+'assets/documents/R03.pdf#page='+local.pages[0]));
+    assert(links.includes(base+'assets/documents/R03.docx'));
+    assert(!links.includes('otro.example'));
+  }
   for(const line of pdfTextLines('W'.repeat(2000)))assert(line.length<=50,'Una palabra larga no rebasa el ancho de página');
   assert.throws(()=>createTextPdf(''),/vacía/);
   assert.equal(normalizePdfText('a\u0301 n\u0303 ≥ ≤ → ↑ ✓ ☐'),'á ñ >= <=  ->   aumento  [x] [ ]');
@@ -74,6 +84,8 @@ try{
   };
   const settle=()=>new Promise(resolve=>setImmediate(resolve));
   const page=run();await settle();assert.equal(page.node('return-to-card').href,'./#ficha/'+selected.id);assert.equal(page.node('share-print').disabled,false);
+  assert.match(page.node('print-help').textContent,/sin marcas/);
+  assert.doesNotMatch(page.node('print-content').innerHTML,/class="review-state reviewed"/);
   page.click('share-print');assert.equal(page.shares.length,0,'Preparar no abre el menú');await settle();assert.match(page.node('share-print').textContent,/Compartir ficha PDF/);
   page.click('share-print');assert.equal(page.shares.length,1);assert.equal(page.shares[0].active,true,'Compartir mantiene gesto de usuario');assert.equal(page.shares[0].data.files[0].type,'application/pdf');await settle();
   page.click('print-document');assert.equal(page.prints(),1);assert.match(page.node('print-help').textContent,/Si no aparece/);

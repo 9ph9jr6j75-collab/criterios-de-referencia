@@ -11,6 +11,28 @@ const period=value=>normal(value).replace(/\.$/u,'');
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
 const sha=value=>createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 
+// Vincular las huellas históricas y públicas sin volver a distribuir las
+// direcciones personales. En las dos versiones de R03 se comparó cada
+// campo con el commit original del registro. Se conservan la huella completa
+// de cada versión y la de todos los campos ajenos a los cuatro cambios.
+const linkAudit=JSON.parse(await fs.readFile(new URL('audits/2026-12-13-public-source-links.json',root),'utf8'));
+assert.equal(sha(linkAudit),'32bfa4badd598094a0b39ac9919553c4c6742d983a6a0dd87149d8e983fd266f');
+assert.deepEqual(linkAudit.affectedFields,{R01:'enlace',R02:'enlace',R03:'enlace',N19:'libraryFileId'});
+function verifyRegistry(registry,historicalHash,seal) {
+  assert.equal(historicalHash,seal.historicalSha256,'Se conserva la huella histórica del registro.');
+  assert.equal(sha(registry),seal.publishedSha256,'Verificar el registro completo con sus enlaces públicos.');
+  const protectedFields=registry.map(original=>{
+    const source={...original};
+    if(source.id==='N19')assert(!Object.hasOwn(source,'libraryFileId'));
+    if(['R01','R02','R03'].includes(source.id)) {
+      assert.equal(source.enlace,'https://9ph9jr6j75-collab.github.io/criterios-de-referencia/'+(source.originalDocx||source.localPdf));
+      delete source.enlace;
+    }
+    return source;
+  });
+  assert.equal(sha(protectedFields),seal.preservedFieldsSha256,'Todos los demás campos son idénticos al registro original.');
+}
+
 // La corrección odontológica cambia únicamente metadatos de navegación. Se
 // comprueba la migración y se revierte en memoria antes de las auditorías
 // históricas; sus hashes y protecciones del contenido clínico siguen intactos.
@@ -75,7 +97,7 @@ assert.equal(generalChecklistAudit.before.checklistItems,2202);assert.equal(gene
 assert.equal(publishedCards.reduce((count,card)=>count+(card.checklist?.length||0),0),generalChecklistAudit.after.checklistItems);
 assert.equal(generalChecklistAudit.before.cardsSha256,integratedAudit.after.cardsSha256);
 assert.equal(generalChecklistAudit.before.sourceRegistrySha256,generalChecklistAudit.after.sourceRegistrySha256);
-assert.equal(sha(sources),generalChecklistAudit.after.sourceRegistrySha256);
+verifyRegistry(sources,generalChecklistAudit.after.sourceRegistrySha256,linkAudit.afterR03);
 assert.deepEqual(generalChecklistAudit.invariants,{addedCatalogueCards:0,removedCatalogueCards:0,changedSourceRecords:0,unchangedCardRecords:799,unchangedOriginalClinicalAndDocumentaryFields:true});
 assert.equal(generalChecklistAudit.assessment.generalRecordsStructured,9);assert.equal(generalChecklistAudit.assessment.addedChecklistItems,41);
 const cards=structuredClone(publishedCards);
@@ -169,7 +191,7 @@ for(const [index,[sourceId,hash,pages]]of expectedEvidence.entries()){
 }
 assert.equal(sha(cards),integratedAudit.after.cardsSha256);
 assert.equal(sha(cataractCards),integratedAudit.before.cardsSha256,'No modificar otros registros al integrar instrucciones generales.');
-assert.equal(sha(sources),integratedAudit.after.sourceRegistrySha256);
+verifyRegistry(sources,integratedAudit.after.sourceRegistrySha256,linkAudit.afterR03);
 assert.equal(integratedAudit.before.sourceRegistrySha256,integratedAudit.after.sourceRegistrySha256);
 assert.equal(integratedAudit.before.cardsSha256,cataractAudit.after.cardsSha256);
 assert.equal(integratedAudit.before.checklistItems,2182);assert.equal(integratedAudit.after.checklistItems,2202);
@@ -206,7 +228,7 @@ delete cataractProtected.inlineGeneralRequirements;cataractProtected.checklist=c
 assert.deepEqual(cataractProtected,cataractBefore,'Ningún otro campo de N09 cambia al estructurar sus requisitos generales.');
 assert.deepEqual(byId.get('n09-catarata'),cataractAfter,'La ficha N09 coincide exactamente con el cambio auditado.');
 assert.equal(sha(cataractCards),cataractAudit.after.cardsSha256);
-assert.equal(sha(sources),cataractAudit.after.sourceRegistrySha256);
+verifyRegistry(sources,cataractAudit.after.sourceRegistrySha256,linkAudit.afterR03);
 assert.equal(cataractAudit.before.sourceRegistrySha256,cataractAudit.after.sourceRegistrySha256);
 assert.equal(cataractAudit.before.cardsSha256,provenanceAudit.after.cardsSha256,'La nueva auditoría parte del estado R03 ya identificado.');
 assert.equal(cataractAudit.before.checklistItems,2175);assert.equal(cataractAudit.after.checklistItems,2182);
@@ -262,9 +284,9 @@ const general=baselineCards.find(card=>card.id===r03GeneralId);
 assert.equal(general.sourceId,'R03');assert.deepEqual(general.notes,[editorialAfter]);
 general.notes[0]=editorialBefore;
 baselineSources[baselineSources.findIndex(source=>source.id==='R03')]=structuredClone(sourceBefore);
-assert.equal(sha(sources),provenanceAudit.after.sourceRegistrySha256);
+verifyRegistry(sources,provenanceAudit.after.sourceRegistrySha256,linkAudit.afterR03);
 assert.equal(sha(provenanceCards),provenanceAudit.after.cardsSha256,'No cambiar campos clínicos ni otros registros junto con la procedencia.');
-assert.equal(sha(baselineSources),provenanceAudit.before.sourceRegistrySha256);
+verifyRegistry(baselineSources,provenanceAudit.before.sourceRegistrySha256,linkAudit.beforeR03);
 assert.equal(sha(baselineCards),provenanceAudit.before.cardsSha256);
 assert.equal(sha(protectedCards(baselineCards)),provenanceAudit.before.protectedCardFieldsSha256);
 assert.equal(sha(protectedCards(provenanceCards)),provenanceAudit.after.protectedCardFieldsSha256);
@@ -275,7 +297,7 @@ assert.equal(cards.length,audit.before.registeredCards);
 assert.equal(cards.filter(isCatalogCard).length,audit.before.activeCards);
 assert.equal(new Set(cards.map(card=>card.sourceId)).size,audit.before.sourcesWithCards);
 assert.equal(sources.length,audit.before.registrySources);
-assert.equal(sha(baselineSources),audit.before.sourceRegistrySha256,'El registro histórico de fuentes solo cambia mediante la actualización de procedencia auditada.');
+verifyRegistry(baselineSources,audit.before.sourceRegistrySha256,linkAudit.beforeR03);
 assert.equal(sha(sorted.map(card=>[card.id,card.fullText||''])),audit.before.fullTextSha256,'Conservar toda la transcripción documental.');
 assert.equal(sha(sorted.map(card=>[card.id,card.studies||[]])),audit.before.studiesSha256,'Conservar estudios y tipo de requisito de cada fuente.');
 assert.equal(sha(baselineCards.filter(card=>!isCatalogCard(card))),audit.before.withheldCardsSha256,'No modificar el respaldo de los apartados retirados salvo su procedencia auditada.');

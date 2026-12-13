@@ -17,14 +17,19 @@
   }
   function syncEntrypoints() {
     const installed = isInstalled();
+    if (installed) installPrompt = null;
     document.querySelectorAll('[data-install-app]').forEach(entry => {
+      const hadFocus = document.activeElement === entry;
       const text = entry.querySelector('[data-install-label]');
-      if (text) text.textContent = installed ? 'App instalada' : 'Instalar app';
-      else if (!entry.children.length) entry.textContent = installed ? 'App instalada' : 'Instalar app';
+      if (text) text.textContent = 'Instalar app';
+      else if (!entry.children.length) entry.textContent = 'Instalar app';
+      // La navegación habilita este acceso solo al llegar al catálogo.
+      entry.hidden = installed || ('catalogOnly' in entry.dataset && entry.dataset.catalogVisible !== 'true');
       if (entry.tagName === 'BUTTON') entry.disabled = installed;
       entry.setAttribute('aria-disabled', String(installed));
-      entry.setAttribute('aria-label', installed ? 'La app ya está abierta como aplicación' : 'Ver cómo instalar Criterios de referencia');
+      entry.setAttribute('aria-label', 'Instalar app');
       entry.dataset.installState = installed ? 'installed' : 'available';
+      if (hadFocus && entry.hidden && !dialog?.open) document.querySelector('.brand')?.focus({preventScroll:true});
     });
     const native = $('install-native');
     if (native) {
@@ -96,7 +101,7 @@
   }
   function releaseDialog() {
     document.body.classList.remove('install-open');
-    const target = lastTrigger && lastTrigger.isConnected && !lastTrigger.disabled ? lastTrigger : document.querySelector('.brand');
+    const target = lastTrigger && lastTrigger.isConnected && !lastTrigger.disabled && !lastTrigger.hidden && !lastTrigger.closest?.('[hidden]') ? lastTrigger : document.querySelector('.brand');
     lastTrigger = null;
     target?.focus({preventScroll:true});
   }

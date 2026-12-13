@@ -1,12 +1,13 @@
 /* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.6.0`;
+const CACHE = `${CACHE_PREFIX}v1.6.1`;
 const BASE = new URL('./', self.location.href);
 const SHELL = ['mobile.css','theme.css','theme.js','local-documents.js','source-picker.css','checklist.css','index.html','styles.css','app.js','referral-guide.js','review-content.js','edus-guidance.js','release.js','catalog.js','pwa.js','analytics.js','icon.svg','manifest.webmanifest','viewer.html','viewer.js','viewer.css','print.html','print.js','print.css','document-screen.js','share-card.js','print-session.js','print-session.css','document-pages.js','pdf-actions.js','pdf-actions.css','printable-pdf.js'];
 const ICONS = ['assets/icon-180-v12.png','assets/icon-192-v12.png','assets/icon-512-v12.png'];
 const DATA_PATHS = ['data/topics.json','data/cards.json','data/sources.json','data/config.json'];
 const RESOURCES = [...SHELL,...ICONS,...DATA_PATHS];
 const TIMEOUT = 5000;
+const DOCUMENT = /^assets\/(?:documents\/[NR]\d{2}\.pdf|pages\/[NR]\d{2}\/\d+\.webp)$/;
 const keyFor = name => new URL(name,BASE).href;
 // El alojamiento puede normalizar .html a una URL sin extensión. Solo estas
 // tres páginas tienen alias; nunca se admite un destino arbitrario o de acceso.
@@ -147,12 +148,28 @@ self.addEventListener('install',event=>{
     await self.skipWaiting();
   })());
 });
+// 1.6.1 conserva los mismos originales de 1.6.0. Solo se trasladan las
+// descargas voluntarias, nunca los módulos ni el catálogo de la edición anterior.
+async function transferDownloads(key,cache) {
+  if(key!==CACHE_PREFIX+'v1.6.0'||CACHE!==CACHE_PREFIX+'v1.6.1')return;
+  const prior=await caches.open(key);
+  for(const request of await prior.keys()){
+    if(!request.url.startsWith(BASE.href))continue;
+    const name=request.url.slice(BASE.href.length);
+    if(!DOCUMENT.test(name))continue;
+    const file=await prior.match(request);
+    if(file?.status!==200||!(Number(file.headers.get('X-Saved-At'))>0))continue;
+    if(/\b(?:no-store|private)\b/i.test(file.headers.get('Cache-Control')||''))continue;
+    const expected=name.endsWith('.pdf')?'application/pdf':'image/webp';
+    if(file.headers.get('Content-Type')===expected)await cache.put(request,file);
+  }
+}
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     const cache=await openCache();
     const complete=cache&&(await Promise.all(RESOURCES.map(name=>cachedResponse(cache,name)))).every(Boolean);
     if(!complete)throw new Error('La actualización está incompleta; se conserva la versión anterior');
-    await Promise.all((await legacyCaches()).map(async key=>{try{await caches.delete(key);}catch{/* Reintentar la limpieza en la próxima activación. */}}));
+    await Promise.all((await legacyCaches()).map(async key=>{try{await transferDownloads(key,cache);await caches.delete(key);}catch{/* Reintentar la limpieza en la próxima activación. */}}));
     await self.clients.claim();
   })());
 });
@@ -164,7 +181,7 @@ self.addEventListener('fetch',event=>{
   const relative=url.pathname.slice(BASE.pathname.length);
   const name=resourceName(relative);
   // Solo se consulta el material que la persona optó por guardar para esta edición.
-  if(/^assets\/(?:documents\/[NR]\d{2}\.pdf|pages\/[NR]\d{2}\/\d+\.webp)$/.test(relative)){
+  if(DOCUMENT.test(relative)){
     event.respondWith((async()=>{
       try {
         const cache=await openCache();

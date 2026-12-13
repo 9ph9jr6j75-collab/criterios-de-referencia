@@ -42,3 +42,10 @@
  .catalog-screen .results-heading{margin-block:14px}
  .catalog-screen .catalog-note{margin-block:10px 14px;padding-block:10px}
 }
+
+/* La guía de uso conserva las instrucciones incluso al abrir la app instalada. */
+@media screen {
+ .info-page-heading .installation-help-button{margin-top:14px;white-space:normal}
+ .app-header .utility-nav a[data-nav=guia]{display:inline-flex;min-height:44px}
+ .app-header .utility-nav{flex-wrap:wrap;row-gap:0}
+}

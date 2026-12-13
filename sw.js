@@ -1,6 +1,6 @@
 /* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.6.1`;
+const CACHE = `${CACHE_PREFIX}v1.6.2`;
 const BASE = new URL('./', self.location.href);
 const SHELL = ['mobile.css','theme.css','theme.js','local-documents.js','source-picker.css','checklist.css','index.html','styles.css','app.js','referral-guide.js','review-content.js','edus-guidance.js','release.js','catalog.js','pwa.js','analytics.js','icon.svg','manifest.webmanifest','viewer.html','viewer.js','viewer.css','print.html','print.js','print.css','document-screen.js','share-card.js','print-session.js','print-session.css','document-pages.js','pdf-actions.js','pdf-actions.css','printable-pdf.js'];
 const ICONS = ['assets/icon-180-v12.png','assets/icon-192-v12.png','assets/icon-512-v12.png'];
@@ -148,10 +148,10 @@ self.addEventListener('install',event=>{
     await self.skipWaiting();
   })());
 });
-// 1.6.1 conserva los mismos originales de 1.6.0. Solo se trasladan las
+// 1.6.2 conserva los originales de 1.6.0 y 1.6.1. Solo se trasladan las
 // descargas voluntarias, nunca los módulos ni el catálogo de la edición anterior.
 async function transferDownloads(key,cache) {
-  if(key!==CACHE_PREFIX+'v1.6.0'||CACHE!==CACHE_PREFIX+'v1.6.1')return;
+  if(CACHE!==CACHE_PREFIX+'v1.6.2'||![CACHE_PREFIX+'v1.6.0',CACHE_PREFIX+'v1.6.1'].includes(key))return;
   const prior=await caches.open(key);
   for(const request of await prior.keys()){
     if(!request.url.startsWith(BASE.href))continue;

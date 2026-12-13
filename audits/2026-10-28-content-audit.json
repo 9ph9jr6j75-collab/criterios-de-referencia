@@ -43,7 +43,7 @@
         "Todos los casos deben ser evaluados por la Consulta Externa de Cardiología cuando no exista una etiología tratable por el I nivel de atención. Pacientes con marcapasos",
         "Enviar a pacientes con EKG con sintomatología de Sd. de Brugrada o pre excitación"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cardiologia-disnea-p19",
@@ -175,7 +175,7 @@
         "Disnea de causa comprobada o probable de etiología cardiogénica Hipertensión pulmonar secundaria a cardiopatía valvular, congénita o por tromboembolismo pulmonar",
         "Enviar a pacientes con disnea sin causa aparente para ser estudiados."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-general-dolor-abdominal-agudo-p24",
@@ -216,7 +216,7 @@
       "criteriaAfter": [
         "Dolor abdominal agudo."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-general-dolor-abdominal-cronico-p25",
@@ -245,7 +245,7 @@
         "Paciente debería ser valorado por gastroenterología para su respectivo estudio."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-general-tumoraciones-de-tejidos-blandos-p26",
@@ -291,7 +291,7 @@
         "Los lipomas mayores de 5 cm, adheridos a planos profundos, de extremidades se deben referir a Ortopedia.",
         "Se debe de referir todo lipoma de cuello independientemente del tamaño al Servicio de ORL."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-general-tumores-de-la-glandula-mamaria-p27",
@@ -331,7 +331,7 @@
         "BIRADS 3 (a cupo)",
         "BIRADS 4 y 5 (prioridad)"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-adenopatias-p32",
@@ -360,7 +360,7 @@
         "Referir al Servicio de Pediatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-adherencias-balano-prepuciales-p30",
@@ -387,7 +387,7 @@
         "Suelen mejorar solas"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n06-criptorquidia",
@@ -464,7 +464,7 @@
         "Referir al Servicio de Pediatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-constipacion-del-lactante-o-mayor-p34",
@@ -493,7 +493,7 @@
         "Referir al Servicio de Pediatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-dolor-abdominal-recurrente-p35",
@@ -522,7 +522,7 @@
         "Referir al Servicio de Pediatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-fimosis-p30",
@@ -570,7 +570,7 @@
         "Referir para cirugía si persiste sobre los dos años de edad.",
         "Valorar circuncisión posterior y referir con prioridad si presenta membrana obliterante."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-frenillo-labio-superior-p33",
@@ -603,7 +603,7 @@
         "Referir al Servicio de Odontología"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n06-fistula-y-apendice-preauricular",
@@ -784,7 +784,7 @@
       "criteriaAfter": [
         "Hemorragia Digestiva Baja."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-hidrocele-p30",
@@ -831,7 +831,7 @@
         "Mejora solo. Referir para cirugía, si persiste sobre el año de edad.",
         "No derivar antes del año de edad a no ser que sea sintomático (tenso, gigante) puede derivar a Hernia Inguinal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-parafimosis-p30",
@@ -872,7 +872,7 @@
       "criteriaAfter": [
         "Parafimosis."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-pectus-carinatum-p32",
@@ -900,7 +900,7 @@
         "Referencia a cirugía pediátrica."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-pectus-escavatum-p32",
@@ -929,7 +929,7 @@
         "Referencia a cirugía pediátrica"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-reflujo-gastroesofagico-p34",
@@ -958,7 +958,7 @@
         "Referir al Servicio de Pediatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-cirugia-pediatrica-sinequia-de-labios-menores-p31",
@@ -1011,7 +1011,7 @@
         "Referir a Cirugía Pediátrica al momento del diagnostico",
         "Valorar tratamiento con estrógenos conjugados tópicos BID por 1 mes si se presenta falla terapéutica referir."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-clinica-de-mamas-antecedente-de-ca-de-mama-p39",
@@ -1048,7 +1048,7 @@
       "criteriaAfter": [
         "Pacientes con seguimiento que supera los 10 años serán devueltas a EBAIS para vigilancia anual con mamografía."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-clinica-de-mamas-secreciones-anormales-por-pezon-p39",
@@ -1121,7 +1121,7 @@
         "Secreciones sanguinolentas Secreciones purulentas Galactorreas",
         "Realizar prolactina; si esta alterada referir a endocrinología. Si es normal buscar causas secundarias, si además US o mamografía anormal referir a clínica de mamas."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-acne-p45",
@@ -1178,7 +1178,7 @@
       "criteriaAfter": [
         "Referir casos de acné severo Inflamatorio Acné conglobata Acné fulminans Acné en mujer mayor de 24 años"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-cloasma-o-melasma-p45",
@@ -1207,7 +1207,7 @@
         "No referir por razones estéticas"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-dermatitis-por-estasis-p45",
@@ -1241,7 +1241,7 @@
         "NO referir a Dermatología Referir a Vascular Periférico"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-diagnosticos-imprecisos-p47",
@@ -1270,7 +1270,7 @@
         "NO referir pacientes sin una clara sospecha diagnóstica"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-herpes-zoster-p44",
@@ -1319,7 +1319,7 @@
         "NO REFERIR",
         "Patología de manejo en Medicina General, en todos casos si no pueden recetar Aciclovir enviar al servicio de emergencias en las primeras 72 hrs"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-patologias-de-resolucion-en-el-primer-nivel-de-atencion-p47",
@@ -1350,7 +1350,7 @@
         "Molusco contagioso Acrocordones Quistes epidérmicos Lipomas Angiomas Rubí Queratosis seborreicas Lentigo solar Melasma o cloasma Varicela no complicada Herpes simple o zoster Onicocriptosis Infección de piel y tejidos blandos no complicadas Pediculosis y escabiasis Hiperplasias sebáceas Xantelasma"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-dermatologia-pitiriasis-alba-da-p46",
@@ -1379,7 +1379,7 @@
         "No referir"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-40-0-agorafobia-p50",
@@ -1413,7 +1413,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-41-0-trastorno-de-panico-ansiedad-paroxistica-episodica-p50",
@@ -1444,7 +1444,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-33-1-trastorno-depresivo-recurrente-episodio-actual-moderado-p50",
@@ -1474,7 +1474,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-33-4-trastorno-depresivo-recurrente-actualmente-remision-p50",
@@ -1505,7 +1505,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-33-8-otros-trastornos-depresivos-recurrentes-p50",
@@ -1536,7 +1536,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-34-1-distimia-p50",
@@ -1570,7 +1570,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-40-trastornos-de-ansiedad-fobica-p50",
@@ -1601,7 +1601,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-40-1-fobias-sociales-p50",
@@ -1631,7 +1631,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-40-2-fobias-especificas-aisladas-p50",
@@ -1662,7 +1662,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-40-8-otros-trastornos-de-ansiedad-fobica-p50",
@@ -1693,7 +1693,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-41-1-trastorno-de-ansiedad-generalizada-p50",
@@ -1727,7 +1727,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-41-2-trastorno-mixto-ansioso-depresivo-p50",
@@ -1758,7 +1758,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-41-3-otros-trastornos-mixtos-de-ansiedad-p50",
@@ -1788,7 +1788,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-41-8-otros-trastornos-de-ansiedad-especificados-p50",
@@ -1819,7 +1819,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-43-trastorno-de-reacciones-de-estres-grave-y-adaptacion-p50",
@@ -1850,7 +1850,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-43-0-reaccion-a-estres-agudo-p50",
@@ -1884,7 +1884,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-43-1-trastorno-de-estres-post-traumatico-p50",
@@ -1915,7 +1915,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-43-2-trastorno-de-adaptacion-p50",
@@ -1945,7 +1945,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-90-trastorno-hipercineticos-p50",
@@ -1976,7 +1976,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-90-0-trastorno-de-la-actividad-y-de-la-atencion-p50",
@@ -2007,7 +2007,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f-90-8-otros-trastornos-hipercineticos-p50",
@@ -2041,7 +2041,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f1x-1-consumo-perjudicial-p50",
@@ -2072,7 +2072,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-eisam-f1x-2-sindrome-de-dependencia-p50",
@@ -2102,7 +2102,7 @@
         "Patología incluida en el listado de referencia al EISAM de la fuente."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-gastroenterologia-ahf-de-ca-de-colon-p71",
@@ -2181,7 +2181,7 @@
         "Referir pacientes con AHF de primer grado de consanguinidad",
         "Inicio de estudio 10años previos a la edad de presentación de la enfermedad en el familiar O partir de los 40años"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-alteraciones-de-colon-por-enema-sin-indicacion-de-colonoscopia",
@@ -2511,7 +2511,7 @@
         "Paciente con diagnóstico previo de gastritis crónica",
         "No amerita control endoscópico en pacientes menores de 40años. Pacientes mayores de 40años control cada 3años."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-gastritis-cronica-sin-metaplasia-intestinal-control-endoscopico",
@@ -2648,7 +2648,7 @@
         "Cuadro clínico sugestivo más tinte ictérico y coluria.",
         "1-Ptes con vómito, compromiso estado general, TP en menos del 60%, referir urgente al Servicio de Emergencias. 2-Si no cumple criterios referir prioridad Consulta Externa de Gastroenterología"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-hernia-hiatal-indicacion-de-gastroscopia",
@@ -2923,7 +2923,7 @@
         "Diagnóstico por endoscopia o esofagograma. No amerita referencia para valoración en gastroenterología, sólo las hernias hiatales > 5 cm, deben referirse a cirugía general",
         "Con Esofagitis (A y B) no amerita control endoscópico sólo Tx médico. Deben tomar tratamiento en el 1er nivel de atención por 6 meses con Famotidina, Hidróxido de Aluminio y Simeticona/ Ciclos mensuales con metoclopramida. Modificación de estilo de vida y suspensión de alimentos irritantes de la mucosa gástrica. Si persiste con síntomas referir a gastroscopia."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-pancreatitis-aguda-ruta-de-atencion-del-apartado-8",
@@ -3198,7 +3198,7 @@
         "En caso de estreñimiento o diarrea crónica referencia debe cumplir con los criterios indicados para estas patologías.",
         "En caso de dolor abdominal recurrente referir si hay presencia de signos de alarma: anemia, guayaco +, pérdida de peso, cambio abrupto en el hábito intestinal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-sangrado-digestivo-alto-ruta-de-atencion-del-apartado-8",
@@ -3315,7 +3315,7 @@
           "No debe enviarse a colonoscopia a pacientes con: Colon por enema sin lesiones Colon por enema con hallazgos de: Colon espasmódico Diverticulosis Dolicolon Colón redundante"
         ]
       },
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-gastroenterologia-sindrome-ulceroso-gastrico-duodenal-p67",
@@ -3393,7 +3393,7 @@
         "Dolor epigástrico tipo urente, que alivia o no al comer. Deben tomar tratamiento en el 1er nivel de atención por 6 meses con Famotidina, Hidróxido de Aluminio y Simeticona/ Ciclos mensuales con metoclopramida. Modificación de estilo de vida y suspensión de alimentos irritantes de la mucosa gástrica. Si persiste con síntomas referir a gastroscopia.",
         "Si el diagnóstico es úlcera gástrica: tratamiento y control endoscópico de 3 a 6 meses Si el diagnóstico es úlcera duodenal tratamiento médico con IBP. No amerita control endoscópico"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n19-ulcera-gastrica-o-duodenal-seguimiento",
@@ -3550,7 +3550,7 @@
         "Depresión o deterioro cognitivo con repercusión funcional",
         "Estados depresivos sin ideación suicida o estados psicóticos se valoran por consulta externa, de lo contrario referir a urgencias para valoración por psiquiatría."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n04-incontinencia-urinaria",
@@ -3645,7 +3645,7 @@
         "Valoración ginecológica previa o por urología"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-geriatria-sindrome-de-caidas-p86",
@@ -3688,7 +3688,7 @@
         "Más de 2 caídas en un año, o con problemas de la marcha, o caída reciente clínicamente significativa ambas sin causa evidente y que NO tenga ya control en Fisiatría o Geriatría",
         "Caídas recientes con deterioro funcional agudo referir al servicio de urgencias AD fractura."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n04-sindrome-de-caidas",
@@ -3820,7 +3820,7 @@
         "Según presentación clínica, cuadros agudos se refieren al Servicio de Emergencias.",
         "Debe existir siempre dolor a la movilización del cérvix, palpación de útero y anexos, más datos sugestivos de infección; fiebre, flujo vaginal fétido, PCR, VES y leucocitosis Si existe afección severa del estado general, SRIS, si la paciente está embarazada o existe alguna sospecha o dificultad para que la paciente cumpla el esquema de tratamiento oral; referir para tratamiento IV."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-hipotiroidismo-e-hipertiroidismo-p103",
@@ -3881,7 +3881,7 @@
       "criteriaAfter": [
         "Debe de valorarse de forma temprana."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-incontinencia-urinaria-p97",
@@ -3940,7 +3940,7 @@
         "Incontinencia post parto esperar al menos 6 meses para referir si se mantiene.",
         "Incontinencia de esfuerzo recomendar ejercicios de Kegel habito e higiene urinario por 6 meses, referir si se mantiene."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-pacientes-con-una-cesarea-anterior-p104",
@@ -3972,7 +3972,7 @@
         "La paciente con una cesárea anterior puede tener un parto vaginal seguro, aunque existe un aumento muy discreto del riesgo en este grupo de pacientes, es por esto que, si la paciente no desea correr ningún riesgo en el contexto de una cesárea anterior para prueba de parto vaginal, esta se puede programar a la semana 39. Se recomienda promover la seguridad del parto vaginal después de una cesárea anterior."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-patologia-cervix-p95",
@@ -4036,7 +4036,7 @@
         "Citología inflamatoria severa: dar tratamiento específico si se aísla agente causal o empírico si no hay causa específica. Repetir citología en 3 meses. Si persiste alteración severa referir a colposcopía (no urgente).",
         "Pólipos endocervicales que no es posible resecarlos y biopsiarlos en primer nivel, referir a consulta de ginecología general, con reporte de citología."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-rh-negativo-p101",
@@ -4080,7 +4080,7 @@
       "criteriaAfter": [
         "Coombs positivo referir con prioridad"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-sangrado-uterino-anormal-p90",
@@ -4138,7 +4138,7 @@
         "Paciente con síntomas secundarios a tamaño de las lesiones o refractarios al tratamiento empleado por el primer nivel enviar con prioridad",
         "En caso de encontrarse a paciente inestable hemodinámicamente o con sangrado uterino anormal activo profuso que comprometa la vida de la paciente debe REFERIRSE al SERVICIO DE EMERGENCIAS."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-tamizaje-de-diabetes-p99",
@@ -4249,7 +4249,7 @@
         "Si el valor es positivo, pero no alcanza los niveles antes descritos enviar la CTG, con dos valores alterados se diagnostica DMG, si cumple los criterios de la OMS para diabetes referir a urgencias, si no los cumple referir a la consulta externa con los datos de la CTG.",
         "TODA diabética pre gestacional con tx en el EBAIS que debuta con embarazo debe de referirse a emergencias de su hospital más cercano."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-uso-de-aspirina-en-la-mujer-embarazada-p102",
@@ -4278,7 +4278,7 @@
         "• Mayores de 35 años • Hipertensión crónica • Diabetes pre gestacional • Obesidad • Hipotiroidismo • Antecedentes de preeclampsia • Lupus / síndrome anti fosfolípidos • Embarazo múltiple"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-uso-de-acido-folico-4-mg-idealmente-un-mes-antes-del-embarazo-y-todo-el-primer-trimestre-p102",
@@ -4307,7 +4307,7 @@
         "• Obesas • Epilepsia • Defectos de tubo neural previo • Antecedente de cardiopatía • Diabetes pre gestacional"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-ginecoobstetricia-vph-o-verrugas-vaginales-p103",
@@ -4338,7 +4338,7 @@
         "No contraindican parto vaginal, no requieren valoración especial"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-familiar-y-comunitaria-hipertension-arterial",
@@ -4382,7 +4382,7 @@
       "criteriaAfter": [
         "Usuarios quienes se presentan con descompensación frecuente a pesar de tratamiento antihipertensivo adecuado, con presiones mayores a 160/90 persistentes en dos o más atenciones con dosis máximas de 3 antihipertensivas. También del servicio de urgencia con historias de emergencia/urgencias hipertensivas (190/100) o daño a órgano blanco documentado."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-familiar-y-comunitaria-hepatopatias",
@@ -4490,7 +4490,7 @@
         "Toda sospecha de hepatopatías, o hepatopatías ya diagnosticadas.",
         "Toda sospecha de complicaciones de hepatopatías agudas como encefalopatías, SDA, o peritonitis espontaneas enviar al servicio de urgencias"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-familiar-y-comunitaria-insuficiencias-cardiaca",
@@ -4574,7 +4574,7 @@
         "1. Personas con sospecha o Insuficiencia cardiaca ya diagnosticada con escala funcional NYHA III o IV. 2. Personas con sospecha de Insuficiencia cardiaca para diagnosticar",
         "NYHA IV o ICC enviar con prioridad sin requisitos"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-familiar-y-comunitaria-nodulos-tiroideos-con-sospecha-de-malignidad",
@@ -4656,7 +4656,7 @@
         "Pacientes con nódulo/s de más de 2 cm o con crecimiento acelerados o en pacientes con AHF +, o historia de radiación en cuello, o sexo masculino. Pacientes únicamente con nódulos tiroides referir a cupo",
         "Enviar pacientes con hallazgos clínicos y factores de riesgo. De forma prioritaria sin US como requisito. Enviar los pacientes sin factores de riesgo con US"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n14-patologia-neurologica",
@@ -4725,7 +4725,7 @@
           "No amerita referir a Medicina Interna."
         ]
       },
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-interna-cardiopatia-isquemica",
@@ -4754,7 +4754,7 @@
         "Valoración previa por cardiología"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-interna-obesidad",
@@ -4783,7 +4783,7 @@
         "No amerita referir"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-interna-reporte-de-us-de-nodulos-coloides-son-lesiones-benignas",
@@ -4812,7 +4812,7 @@
         "No amerita referir"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-medicina-interna-valoracion-preoperatoria",
@@ -4853,7 +4853,7 @@
         "Todos los casos",
         "Pacientes sin comorbilidades y con cx de moderada o alto riesgo a partir de los 50 años."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r02-neurologia-atencion-prioritaria-atp-visto-bueno-expreso-del-dr-riveros",
@@ -4884,7 +4884,7 @@
         "Pacientes que tengan visto bueno expreso del Dr. Riveros. El objetivo de esta\natención prioritaria es valorar pacientes que requieran una atención más\nexpedita que el de la consulta normal (valorar respuesta a tratamientos,\nvaloración de reportes de estudios importantes, valoración luego de\nsometimiento de terapia de reperfusión o alguna inmunoterapia, etc.)"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_de47023655488191ba4aefc41ebbfca5&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R02.pdf"
     },
     {
       "id": "n02-cefalea-tensional-manejo-y-referencia",
@@ -4972,7 +4972,7 @@
       "criteriaAfter": [
         "Pacientes con cefaleas primarias quienes no logran control luego de un abordaje\nbásico en atención primaria\nNo corresponden a esta consulta:\n1. Sospechas de cefaleas secundarias (corresponden al servicio de\nemergencias)\n2. Cefaleas primarias que no cumplan los requisitos"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_de47023655488191ba4aefc41ebbfca5&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R02.pdf"
     },
     {
       "id": "r01-neurologia-demencia",
@@ -5001,7 +5001,7 @@
         "Referir todas a psiquiatría las de causa no orgánica Y a geriatría según criterio clínico."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-neurologia-evento-cerebrovascular-o-isquemia-cerebral-transitoria-eventos-cronicos",
@@ -5030,7 +5030,7 @@
         "Eventos crónicos seguimiento en los EBAIS controlando PA, GLICEMIA y lípidos."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-neurologia-lumbalgia",
@@ -5057,7 +5057,7 @@
         "Referir a Ortopedia"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-neurologia-neuropatia",
@@ -5086,7 +5086,7 @@
         "Diabética no dolorosa Diabética dolorosa"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r02-neurologia-procedimientos-seleccionados-por-el-dr-riveros",
@@ -5118,7 +5118,7 @@
         "Pacientes seleccionados por el Dr. Riveros para procedimientos como: punción\nlumbar, prueba de Fisher, realización de escalas cognitivas (MoCA y MMSE),\nrealización de escalas motoras de seguimiento (UPDRS, EDSS, digit-span, 9-hole\npeg test), prueba de levodopa, ultrasonidos carotídeos, Doppler transcraneal,\nprueba de burbujas, revisión detallada de neuroimágenes que modifiquen el\nmanejo de los pacientes, ecoscopías, entre otros"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_de47023655488191ba4aefc41ebbfca5&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R02.pdf"
     },
     {
       "id": "r01-neurologia-sincope-o-lipotimia",
@@ -5147,7 +5147,7 @@
         "Referir a Medicina Interna o Cardiología"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-neurologia-vertigo",
@@ -5176,7 +5176,7 @@
         "Referir a ORL para valoración previa Y hacer distinción de vértigos central y periféricos."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-odontologia-especializada-fractura-mandibular-s026",
@@ -5230,7 +5230,7 @@
       "criteriaAfter": [
         "Fractura Mandibular (Referencia Urgente Atendida mismo día)."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-odontologia-especializada-pulpitis-asintomatica-k040",
@@ -5279,7 +5279,7 @@
       "criteriaAfter": [
         "LESION CARIOSA O TRAUMATICA, NO SIGNOS CLINICOS"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-odontologia-especializada-requisitos-generales-de-odontologia-especializada",
@@ -5316,7 +5316,7 @@
       "criteriaAfter": [
         "RISSHA GUIAS DE REFERENCIA – ODONTOLOGÍA ESPECIALIZADA – RISSHA AÑO 2017 Indicaciones generales: 1. Las Referencias deberán cumplir con los lineamientos para la Asignación de Citas a pacientes que se refieren para la Atención de Odontología Especializada indicados por la Gerencia Médica. 2- Toda referencia debe incluir; Nombre del Centro de procedencia, Nombre del Odontólogo General que refiere y fecha. Edad del usuario, Antecedentes Patológicos y no Patológicos, Sintomatología, Tiempo de Evolución y Tratamiento recibido; así como Examen Físico y Estudios de Gabinete solicitados según Patología. 3- Justificación clara del Motivo de Referir a este paciente. Diagnóstico claro por el cual se refiere al paciente, o en su defecto una Impresión Diagnóstica, que deje entrever la necesidad de resolver el caso en un Segundo Nivel de Atención, y porqué se agotó la Capacidad Resolutiva del Primer Nivel. 4- Los casos considerados como cita prioritaria deben ser comentados a especialistas, de no localizarlo deben referir a la Jefatura de Consulta Externa para su canalización respectiva e indicar que no fue se logró ubicar al médico. GUIAS DE REFERENCIA – ODONTOLOGÍA ESPECIALIZADA –ODONTOLOGÍA GENERAL AVANZADA (OGA) Simbología: Rojo: Requisito Obligatorio Verde: Requisito Deseable Morado: Requisito Consenso entre OGAS Azul: Protocolo No Validado por Nivel Central"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-odontologia-especializada-trastornos-temporomandibulares-k076",
@@ -5411,7 +5411,7 @@
         "Bruxismo Céntrico .",
         "Bruxismo Excentrico"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-oftalmologia-blefaritis-e-irritaciones-conjuntivales-cronicas",
@@ -5438,7 +5438,7 @@
         "Escamas en la raíz de las pestañas acompañada de ojo rojo."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r03-oftalmologia-blefaritis-e-irritaciones-conjuntivales-cronicas",
@@ -5467,7 +5467,7 @@
         "Se presenta con engrosamiento de borde palpebral, eritematoso, con escamas en la raíz de las pestañas"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r03-oftalmologia-cataratas",
@@ -5522,7 +5522,7 @@
         "Disminución de agudeza visual de forma lenta y progresiva, con opacidad del cristalino.",
         "En caso de sospecha de catarata, con visión mejor a 20/60, referirse inicialmente a Optometria\n*Referir con prioridad si presenta agudeza visual peor a 20/200 corregida con lentes en el mejor ojo, opacidad total del cristalino o si es ojo preferencial (ojo único)"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r01-oftalmologia-chalazion",
@@ -5559,7 +5559,7 @@
       "criteriaAfter": [
         "Si no resuelve a la semana referir a oftalmología."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-oftalmologia-cuerpo-extrano-por-cortadura-de-metal-o-por-soldadura",
@@ -5593,7 +5593,7 @@
       "criteriaAfter": [
         "Si no se logra extraer el cuerpo extraño, se coloca un parche con terramicina por 24 horas, y referir urgente para la valoración por Oftalmología al día siguiente."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-oftalmologia-diplopia",
@@ -5676,7 +5676,7 @@
       "criteriaAfter": [
         "Diplopía."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r03-oftalmologia-diplopia",
@@ -5753,7 +5753,7 @@
       "criteriaAfter": [
         "Diplopía."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r01-oftalmologia-ectropion-entropion-y-otras-anormalidades-de-la-posicion-de-los-parpados",
@@ -5800,7 +5800,7 @@
         "Eversión o inversión de los parpados, con más frecuencia el inferior",
         "En caso de des epitelización corneal o úlcera referir con prioridad para su valoración Si no hay ulcera Cita a cupo en consulta externa"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r03-oftalmologia-ectropion-entropion-y-otras-anormalidades-de-la-posicion-de-los-parpados",
@@ -5849,7 +5849,7 @@
         "Eversión o inversión de los parpados (más frecuente en parpado inferior)",
         "*Referir a Urgencias en caso de presentar desepitelización o úlcera corneal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r03-oftalmologia-estrabismo",
@@ -5885,7 +5885,7 @@
       "criteriaAfter": [
         "Referir con prioridad a niños."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r01-oftalmologia-estrabismo-traumatico",
@@ -5941,7 +5941,7 @@
       "criteriaAfter": [
         "Estrabismo Traumático."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r03-oftalmologia-estrabismo-traumatico",
@@ -5995,7 +5995,7 @@
       "criteriaAfter": [
         "Estrabismo traumático."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r03-oftalmologia-heridas-penetrantes-de-ojo",
@@ -6055,7 +6055,7 @@
       "criteriaAfter": [
         "Heridas penetrantes de ojo."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r03-oftalmologia-quemaduras-oculares-con-acidos-o-base",
@@ -6108,7 +6108,7 @@
       "criteriaAfter": [
         "Quemaduras oculares con ácidos o base."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r01-oftalmologia-trauma-ocular-importante-de-cualquier-origen",
@@ -6154,7 +6154,7 @@
         "Heridas del Angulo interno que lleven al compromiso de una sección del canalículo lacrimal.",
         "Referir urgente a emergencias si presenta pérdidas de contenido ocular."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-oftalmologia-traumas-oculares-con-cortadoras-de-zacate-piedras-proyectiles-explosivos-botellas-alambre",
@@ -6197,7 +6197,7 @@
       "criteriaAfter": [
         "Traumas oculares con cortadoras de zacate, piedras, proyectiles, explosivos, botellas, alambre de púas, punzones, entre otros. Deberán ser referidos al servicio de Urgencias."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-oftalmologia-triquiasis-y-otras-anormalidades-de-la-posicion-de-los-parpados",
@@ -6231,7 +6231,7 @@
       "criteriaAfter": [
         "Referir ante la sospecha de posible lesión corneal o junto con la presencia de ojo rojo."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r03-oftalmologia-triquiasis-y-otras-anormalidades-de-la-posicion-de-los-parpados",
@@ -6283,7 +6283,7 @@
         "Referir ante la sospecha de posible lesión corneal o presencia de ojo rojo persistente.",
         "Referir a Urgencias en caso de presentar desepitelización o úlcera corneal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_002aeade259c8191889512074eedf8cc&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R03.docx"
     },
     {
       "id": "r01-otorrinolaringologia-cefaleas",
@@ -6312,7 +6312,7 @@
         "Se refieren al servicio de Neurología o Medicina Interna"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-otorrinolaringologia-laringitis-y-disfonia-cronica",
@@ -6361,7 +6361,7 @@
         "Más de 2 semanas sin respuesta al tratamiento",
         "Pacientes con factores de riesgo para CA laríngeo: Sexo masculino; Mayor 50 años; Etilismo; Tabaquismo; Pérdida de peso; Masa en cuello: referir a CONSULTA EXTERNA CON PRIORIDAD"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-otorrinolaringologia-paralisis-facial-periferica",
@@ -6390,7 +6390,7 @@
         "Se refieren al Servicio de Fisiatría"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-otorrinolaringologia-sinusitis-aguda-complicada",
@@ -6428,7 +6428,7 @@
         "Complicaciones orbitarias e intracraneales.",
         "Se refieren al Servicio de Emergencias"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-otorrinolaringologia-trauma-nasal-facial",
@@ -6494,7 +6494,7 @@
         "En caso de fractura nasal con menos de 8 días se debe referir urgente a la consulta externa de ORL.",
         "Si son traumas antiguos con más de 8 días debe referirse a cupo a la consulta externa de ORL."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-otorrinolaringologia-vertigo-central",
@@ -6523,7 +6523,7 @@
         "Referir a especialista indicado: Neurología, Medicina Interna, Cardiología"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n05-adenopatias",
@@ -6690,7 +6690,7 @@
         "• 1 Agudas Referir a Urgencias\n• 2 Previo fallo de tratamiento ATB\n• 3 Crónicas Que se documente:\n• Toxoplasmosis aguda IgM\n(+)\n• Serologías negativas\nasociando viceromegalias\n• Adenopatías > 1cm de\ndiámetro.",
         "IgG (+) No amerita ser referido porque es un proceso inflamatorio"
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n05-cefalea",
@@ -7069,7 +7069,7 @@
         "Al menos 6 IVRS al año.",
         "Referir al Servicio de ORL (HTFC referir a pediatría)."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n05-ictericia",
@@ -7255,7 +7255,7 @@
         "Más de 3 hemogramas en 2 meses"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n05-macrocefalia",
@@ -7637,7 +7637,7 @@
         "Estudios de servicio de emergencias:\nNo aplica\n\nEstudio con prioridad:\n• Biopsias por\npunción tiene cupo\nprioritario."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-radiologia-e-imagenes-medicas-radiografias-convencionales-recomendaciones-del-primer-nivel",
@@ -7668,7 +7668,7 @@
         "Rayos X Convencionales de primer nivel de atención / RECOMENDACIONES\n• Rx cráneo: este estudio se debe omitir en los casos de cefaleas y sinusitis, ya que los diagnósticos son más precisos con tomografías para el caso de las cefaleas\ny clínico en caso de la sinusitis.\n• Cavun Faríngeo: este estudio se debe solicitar únicamente cuando el tratamiento médico ha fallado y debe de evitarse en menores de 6 años.\n• Rx senos paranasales: las sinusitis es un diagnostico clínico y no radiológico.\n• Rx Atm: siempre solicitar bilateral\n• Rx cervicales: cervicalgia crónica con nivel sensitivo debe ser valorada con TAC o Resonancia\n• Rx Tórax: Paciente EPOC se justifica Rx tórax si se sospecha de alguna condición sobreañadida.\n• Rx Tórax Óseo: La osteocondritis no es diagnosticable con radiografía simple.\n\n• Rx Columna Dorsal y CLS: dorsalgias y lumbalgias con nivel sensitivo requieren ser estudiadas con TAC o Resonancia, las hernias discales no son visibles con\nradiografías simples.\n• Rx Pelvis: coxalgias crónicas deben de venir especificados los arcos de movilidad.\n• Medición de miembros inferiores: indicado ante acortamiento clínico y escoliosis evidente.\n• Pie plano: evitar este estudio en menores de 6 años."
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-radiologia-e-imagenes-medicas-us-de-cerebro",
@@ -7697,7 +7697,7 @@
         "Estudios de servicio de emergencias:\nNo aplica\n\nEstudio con prioridad:\nReferidas por el Servicio\nde Neonatología y\nPediatría\n\nEstudio a cupo:\nNO se aceptaran referencias\ndel primer nivel"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-radiologia-e-imagenes-medicas-us-trans-vaginal-o-trans-rectal",
@@ -7728,7 +7728,7 @@
         "Estudios de servicio de emergencias:\nNo aplica\n\nEstudio con prioridad:\n• Referidos por\nginecología\n• Referidos por\nurología\n• Referidos por\ncirugía o medicina\ninterna\n\nEstudio a cupo:\n• Referidos del primer nivel"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-trabajo-social-mujeres-adultas-con-diagnosticos-de-abuso-fisico-t741-abuso-sexual-t742-abuso-psicologico-t743",
@@ -7785,7 +7785,7 @@
         "Mujeres adultas con diagnósticos de: Abuso físico (T741), Abuso sexual (T742), Abuso psicológico (T743).",
         "Consulta social individual en el primer nivel de atención, en la que se registre consentimiento de la usuaria para incorporarse a la consulta social grupal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-disfuncion-erectil",
@@ -7895,7 +7895,7 @@
       "criteriaAfter": [
         "Todo paciente que desee tratamiento por no\npoder obtener y mantener una erección\nsostenida con rigidez suficiente para permitir\nrelaciones sexuales satisfactorias y que afecte\nsu autoestima y relación de pareja.\nSe deben corregir o controlar factores\ncausantes antes de enviar a valoración:\n▪ SOBREPESO\n▪ SEDENTARISMO\n▪ FUMADO\n▪ OH\n▪ DROGAS\n▪ DISLIPIDEMIA\n▪ HTA\n▪ DM\n-Haber corregido el sedentarismo.\n-Suspendido el tabaco\n-No abusar de las bebidas alcohólicas\n-Haber corregido cualquier\nfarmacodependencia.\nAntecedentes personales patológicos:\n▪ Dislipidemia: haberle dado tratamiento y\nlogrado un perfil de lípidos normal\n▪ HTA: compensada,\n▪ Diabetes Mellitus: cifras de glicemia\nmenores a 140 mg/dl y Hb glicosilada\nmenos del 7%.\nHistoria medicamentosa: haber suspendido\ntodo tratamiento medicamentoso que\ninterfiera con el mecanismo de erección."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-hematuria",
@@ -8020,7 +8020,7 @@
         "Macroscópica:\nSe envía a servicio de emergencias para valoración urológica de emergencia",
         "Microscópica: Se refieren cuando se considera que la causa de la hematuria es por una anomalía en la vía urinaria (usualmente un proceso obstructivo)."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-urologia-hiperplasia-prostatica-benigna",
@@ -8120,7 +8120,7 @@
       "criteriaAfter": [
         "Todo paciente con síntomas del tracto\nurinario inferior. (LUTS)\nScore de la asociación americana de urología\nReferir score entre 8 a 35."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-incontinencia-urinaria-femenina",
@@ -8273,7 +8273,7 @@
         "Paciente ya con el diagnostico de LITIASIS\nURINARIA que:\nValorado en emergencias y persiste con dolor\nNo ha expulsado la piedra en 2 semanas,\nHa consultado 3 o más ocasiones al servicio\nde emergencias.\nMicro o macro hematuria",
         "Si el paciente se encuentra con un episodio de cólico reno uretral se debe enviar a Urgencias para tratamiento analgésico."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-orquialgia",
@@ -8381,7 +8381,7 @@
         "Referir a la consulta externa dolores\ntesticulares de más de 1 mes de evolución.",
         "orquialgias agudas referir SERVICIO DE URGENCIAS."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-prostatitis",
@@ -8447,7 +8447,7 @@
         "Para valorar en consulta Urológica a cupo, se envían con examen físico y ultrasonido escrotal (si está disponible) a la consulta: Hidrocele, Quiste de epidídimo, Varicocele: si es un paciente menor de 30 años enviar con espermograma.",
         "Para valoración de emergencia (se refieren a servicio de emergencias): Torsión testicular o trauma escrotal, Orquiepididimitis, Sospecha de Cáncer testicular: a cualquier edad se debe enviar para realizar Ultrasonido de emergencia. Absceso escrotal."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "n07-sepsis-urinaria-a-repeticion",
@@ -8530,7 +8530,7 @@
         "***Este diagnóstico corresponde a\nOrtopedia"
       ],
       "criteriaAfter": [],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     },
     {
       "id": "r01-vascular-periferico-trombosis-venosa-profunda",
@@ -8585,7 +8585,7 @@
         "Sospecha clínica de la patología",
         "Referir al servicio de urgencias si\ncumple con dos o más criterios de\nWells."
       ],
-      "sourceUrl": "https://chatgpt.com/library?file_id=libfile_c5ef415753b88191939bd4f166128558&account_id=personal"
+      "sourceUrl": "https://9ph9jr6j75-collab.github.io/criterios-de-referencia/assets/documents/R01.pdf"
     }
   ],
   "withheldCount": 78,

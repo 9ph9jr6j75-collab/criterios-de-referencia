@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-13",
+  "baselineCommit": "75a966512a33f738cadc04eec2ca40aadec3423c",
+  "purpose": "Sustituir los enlaces personales de R01, R02 y R03 por los documentos publicados y retirar el identificador privado de N19. Conservar todos los demás campos en ambas versiones del registro de procedencia de R03.",
+  "affectedFields": {
+    "R01": "enlace",
+    "R02": "enlace",
+    "R03": "enlace",
+    "N19": "libraryFileId"
+  },
+  "beforeR03": {
+    "historicalSha256": "a91d5c6585e4802119a27f560feba2aa0e23f90d8e24d2981e108039d53cc485",
+    "publishedSha256": "9fe34e52e3f7f6e0b06af890eb4f5e5adc8485fdbbfb60fbaea1e261e84418c9",
+    "preservedFieldsSha256": "64d63dc537903048241741933a740694a0cabcd5c7e634dc5e49fb8ff7bace73"
+  },
+  "afterR03": {
+    "historicalSha256": "c5031ed69536fb0cc445cb87cd0cce5ad25cd3fe7d99d2a0ed492fbfdf5310de",
+    "publishedSha256": "eae86c76acdbb337ec9300048377503837b5df66431f9da6798e1c087ab4dd49",
+    "preservedFieldsSha256": "c06eead3661d994d48d9ec69189269ed21bd651dc4ccc60ac88504a1f3d181fb"
+  }
+}

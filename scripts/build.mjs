@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {compileGuideCatalog} from './guide-catalog.mjs';
 import {auditSourcePages,assertSourcePages} from './check-source-pages.mjs';
 const root=path.resolve(import.meta.dirname,'..'),dist=path.join(root,'dist');
@@ -38,6 +39,43 @@ for (const [name, value] of Object.entries({cards,topics,sources,release})) {
 execFileSync('python3',[path.join(root,'scripts/render-guide-pages.py'),dist,...toRender],{stdio:'inherit'});
 assertSourcePages(await auditSourcePages(dist,{sources,cards}));
 if(!release.appVersion||!Number.isFinite(Date.parse(release.updatedAt)))throw Error('Falta fecha de actualización válida');
-await fs.writeFile(path.join(dist,'release.js'),'export const APP_RELEASE = Object.freeze('+JSON.stringify({version:release.appVersion,updatedAt:release.updatedAt})+');\n');
+// El SW cambia aunque solo cambie un documento o un JSON. Se puede conservar
+// la edición anterior completa hasta que la nueva supere las comprobaciones.
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const digestFile=async name=>hash(await fs.readFile(path.join(dist,name)));
+const downloads={};
+for(const source of sources){
+  if(source.localPdf)downloads[source.localPdf]=await digestFile(source.localPdf);
+  if(source.pageImageBase)for(let i=1;i<=source.pageCount;i++){
+    const name=source.pageImageBase+i+'.webp';
+    downloads[name]=await digestFile(name);
+  }
+}
+await fs.writeFile(path.join(dist,'data/downloads.json'),JSON.stringify(downloads)+'\n');
+const worker=await fs.readFile(path.join(root,'sw.js'),'utf8');
+if(!worker.includes('const BUILD = null;')||!worker.includes('${CACHE_PREFIX}v'+release.appVersion+'`')){
+  throw Error('El service worker no coincide con la versión de la aplicación');
+}
+const hashes={};
+for(const name of (await fs.readdir(dist)).sort()){
+  if(name!=='release.js'&&name!=='sw.js'&&/\.(js|css|html|svg|webmanifest)$/.test(name))hashes[name]=await digestFile(name);
+}
+for(const name of ['cards','topics','sources','release','downloads','config']){
+  const file='data/'+name+'.json';
+  hashes[file]=await digestFile(file);
+}
+for(const asset of (await fs.readdir(path.join(dist,'assets'))).sort()){
+  if(/^icon-\d+-v\d+\.png$/.test(asset))hashes['assets/'+asset]=await digestFile('assets/'+asset);
+}
+const buildId=hash(JSON.stringify([hash(worker),hashes])).slice(0,24);
+const info={version:release.appVersion,updatedAt:release.updatedAt,buildId};
+await fs.writeFile(path.join(dist,'release.js'),'export const APP_RELEASE = Object.freeze('+JSON.stringify(info)+');\n');
+hashes['release.js']=await digestFile('release.js');
+// El flujo de Firebase adapta estas dos rutas al dominio de destino. Se
+// conserva su validación de tipo, origen y estructura en safeResponse.
+delete hashes['index.html'];
+delete hashes['data/config.json'];
+const builtWorker=worker.replace('const BUILD = null;', 'const BUILD = '+JSON.stringify({buildId,hashes})+';');
+await fs.writeFile(path.join(dist,'sw.js'),builtWorker);
 await fs.writeFile(path.join(dist,'.nojekyll'),'');
 console.log('Aplicación estática preparada en dist/');

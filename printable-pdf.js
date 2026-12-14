@@ -51,15 +51,17 @@ function documentLinks(lines) {
 
 export function createTextPdf(value) {
   const text=normalizePdfText(value);if(!text)throw new Error('La ficha está vacía.');
-  const lines=pdfTextLines(text),perPage=52,pages=[];
+  // El encabezado fijo identifica todas las páginas, incluida la primera.
+  const body=text.replace(/^Criterios de referencia · DRIPSSHA\s+/i,'');
+  const lines=pdfTextLines(body || text),perPage=52,pages=[];
   for(let index=0;index<lines.length;index+=perPage)pages.push(lines.slice(index,index+perPage));
   const objects=[null,'<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
   const pageIds=[];
   for(const [index,pageLines] of pages.entries()){
     const pageId=objects.length,streamId=pageId+1;pageIds.push(pageId);
-    const stream=['BT /F1 10 Tf 0.14 0.33 0.47 rg 48 805 Td '+pdfString('Criterios de referencia · DRIPSSHA')+' Tj ET',
-      'BT /F1 10.5 Tf 0.08 0.12 0.16 rg 13.5 TL 48 771 Td',...pageLines.map((line,i)=>(i?'T* ':'')+pdfString(line)+' Tj'),'ET',
-      'BT /F1 9 Tf 0.30 0.38 0.44 rg 48 31 Td '+pdfString(`Página ${index+1} de ${pages.length}`)+' Tj ET'].join('\n');
+    const stream=['BT /F1 10 Tf 0 g 48 805 Td '+pdfString('Criterios de referencia · DRIPSSHA')+' Tj ET',
+      'BT /F1 10.5 Tf 0 g 13.5 TL 48 771 Td',...pageLines.map((line,i)=>(i?'T* ':'')+pdfString(line)+' Tj'),'ET',
+      'BT /F1 9 Tf 0 g 48 31 Td '+pdfString(`Página ${index+1} de ${pages.length}`)+' Tj ET'].join('\n');
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamId} 0 R${documentLinks(pageLines)} >>`);
     objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
   }

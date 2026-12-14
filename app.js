@@ -55,7 +55,7 @@ if (!mountDocumentScreen()) (() => {
     recent: safeRead(localStorage, `${STORE}:recent`, []),
     pendingDocumentChoice: '',
     review: null, previousReview: null, returnReview: null,
-    query: saved.query || '', specialty: saved.specialty || '', scope: saved.scope || '',
+    query: typeof saved.query==='string' ? saved.query : '', specialty: saved.specialty || '', scope: saved.scope || '',
     priority: saved.priority || '', source: saved.source || '', mode: saved.mode || 'all',
     sort: saved.sort || (norm(saved.query)?'relevance':'name'), filtersOpen: saved.filtersOpen === true,
     scroll: Number(saved.scroll) || 0, ready: false, currentId: '', detailTab: 'summary',
@@ -157,6 +157,10 @@ if (!mountDocumentScreen()) (() => {
     const scopes = new Set(state.cards.filter(isCatalogCard).map(scopeType));
     $('#scope-filter').innerHTML = '<option value="">Todos los alcances</option>' + [['national','Nacional CCSS'],['regional','Regional y de servicio'],['unverified','Procedencia por documentar']].filter(([value])=>scopes.has(value)).map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
     if(state.scope&&!scopes.has(state.scope))state.scope='';
+    if(!specialties.has(state.specialty))state.specialty='';
+    if(!['urgent','routine','priority'].includes(state.priority))state.priority='';
+    if(!['favorites','recent','all'].includes(state.mode))state.mode='all';
+    if(!['name','specialty','relevance'].includes(state.sort))state.sort='name';
     if(state.source&&!usedSources.has(state.source))state.source='';
     $('#source-filter').innerHTML = `<option value="">Todos (${usedSources.size} con fichas)</option>` + state.sources.filter(s => usedSources.has(s.id)).map(s => `<option value="${esc(s.id)}">${esc(s.id+' · '+(s.shortLabel || s.tema || shortText(s.titulo, 45)))}</option>`).join('');
     $('#source-coverage-label').textContent = `${usedSources.size} documentos tienen fichas en el buscador. El registro completo contiene ${state.sources.length}; los ${state.sources.length-usedSources.size} restantes no tienen fichas incorporadas.`;
@@ -198,19 +202,31 @@ if (!mountDocumentScreen()) (() => {
     const abbreviate = text => text
       .replace(/\benfermedad renal cronica\b/g, 'erc')
       .replace(/\bhipertension arterial\b/g, 'hta')
-      .replace(/\bdiabetes(?: mellitus)? (?:tipo )?(?:2|ii)\b/g, 'dm2');
-    for(const word of abbreviate(full).split(' ')) if(['erc','hta','dm2'].includes(word))words.add(word);
-    const shortHeading=abbreviate(heading);
+      .replace(/\b(?:diabetes(?: mellit[ua]s)?|dm) (?:tipo )?(?:1|i) (?:y|o) (?:2|ii)\b/g,'dm1 dm2')
+      .replace(/\b(?:diabetes(?: mellit[ua]s)?|dm) (?:tipo )?(?:1|i)\b/g,'dm1')
+      .replace(/\b(?:diabetes(?: mellitus)?|dm) (?:tipo )?(?:2|ii)\b/g,'dm2');
+    for(const word of abbreviate(full).split(' ')) if(['erc','hta','dm1','dm2'].includes(word))words.add(word);
+    // Buscar «asma» también encuentra «asmática». Evitar que el final de
+    // «melasma» o «cloasma» se interprete como una mención a asma.
+    if(/\basmatic[ao]s?\b/.test(full))words.add('asma');
+    const shortHeading=abbreviate(heading).replace(/\basmatic[ao]s?\b/g,'asma');
     return {title,heading,shortHeading,specialty,aliases,full,words};
   }
   function filterCards(overrides = {}) {
     const selected = {...state,...overrides};
-    const query = norm(selected.query);
+    // Conservar el texto escrito por el usuario. Solo se simplifica la clave
+    // de búsqueda de códigos y siglas que también constan en el catálogo.
+    const query = norm(selected.query)
+      .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
+      .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:ii|2)\b/g,'dm2')
+      .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:i|1)\b/g,'dm1')
+      .replace(/\bh t a\b/g,'hta').replace(/\be r c\b/g,'erc')
+      .replace(/\be p o c\b/g,'epoc');
     const expanded = query.replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
-      .replace(/\bpresion (?:arterial )?alta\b/g,'hipertension');
+      .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:value.split(' ').filter(Boolean)}));
-    const exactWord = new Set(['erc','hta','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg']);
+    const exactWord = new Set(['asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg']);
     const matches=(idx,t)=>exactWord.has(t) ? idx.words.has(t) : idx.full.includes(t);
     const scores = new Map();
     const scoreMatch=(index,search)=>{
@@ -223,7 +239,7 @@ if (!mountDocumentScreen()) (() => {
       // Distinguir una coincidencia de título de una mención incidental en el cuerpo.
       const kind=direct?'title':tokens.every(t=>index.aliases.includes(t))?'alias':tokens.every(t=>index.specialty.includes(t))?'specialty':'body';
       const score=titleScore+(kind==='alias'?400:kind==='specialty'?350:0)+tokens.reduce((n,t)=>n+(index.title.includes(t)?40:0)+(index.aliases.includes(t)?25:0)+(index.specialty.includes(t)?18:0),0);
-      return {score,kind,expansion:value===query?'':value};
+      return {score,kind,expansion:value===query?'':value,tokens};
     };
     const pinnedIds=new Set(showSpecialtyGeneralAccess(selected)?specialtyGeneralRequirements(selected.cards,selected,selected.sourceMap).map(card=>card.id):[]);
     const recentOrder = new Map(selected.recent.map((id,i) => [id,i]));
@@ -232,7 +248,7 @@ if (!mountDocumentScreen()) (() => {
       if (!isCatalogCard(card)) return false;
       if (!includeGeneralSearchResult(card,selected)) return false;
       if (pinnedIds.has(card.id)) return false;
-      if (isReturnCard(card) && !selected.source) return false;
+      if (isReturnCard(card) && !selected.source && selected.mode==='all') return false;
       if (selected.mode === 'favorites' && !favoriteTopics.has(selected.topicIndex.byCard.get(card.id)?.id)) return false;
       if (selected.mode === 'recent' && !recentOrder.has(card.id)) return false;
       if (selected.specialty && card.specialty !== selected.specialty && !card.additionalSpecialties?.includes(selected.specialty)) return false;
@@ -274,9 +290,12 @@ if (!mountDocumentScreen()) (() => {
     const sourceCount=new Set(members.map(member=>member.sourceId)).size;
     const matchedCount=card.matchingCards.length;
     const label=sourceCount>1?`${sourceCount} documentos`:`${members.length} apartados`;
+    const outside=card.allCards.length-members.length;
+    const extraSources=outside?`<p class="topic-source-summary">${outside===1?'Hay otro apartado':'Hay '+outside+' apartados'} fuera del filtro. ${state.source?'La ficha permite cambiar de documento.':'Puede ver todas las fuentes al abrir el tema.'}</p>`:'';
+
     const priorityLabel = priority === 'urgent' ? 'Urgencias' : priority === 'priority' ? 'Atención prioritaria' : priority === 'routine' ? 'A cupo' : priority === 'mixed' ? 'Ver prioridad según el caso' : '';
-    const badges=multiple?`<span class="badge">${label}</span><span class="badge badge-review">Elegir documento</span>`:`${statusBadge(source,card)}${priorityLabel ? `<span class="badge badge-${priority}">${priorityLabel}</span>`:''}`;
-    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${matchLabel?`<span class="match-label">${esc(matchLabel)}</span>`:''}${noPreferred?`<p class="other-scope">${esc(noPreferred)}</p>`:''}${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Los documentos se consultan por separado.'}</p>`:''}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc(ids.join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
+    const badges=multiple?`<span class="badge">${label}</span><span class="badge badge-choice">${sourceCount>1?'Elegir documento':'Elegir apartado'}</span>`:`${statusBadge(source,card)}${priorityLabel ? `<span class="badge badge-${priority}">${priorityLabel}</span>`:''}`;
+    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${matchLabel?`<span class="match-label">${esc(matchLabel)}</span>`:''}${noPreferred?`<p class="other-scope">${esc(noPreferred)}</p>`:''}${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Cada apartado conserva sus propios criterios.'}</p>`:''}${extraSources}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc(ids.join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
   }
   function renderSpecialtyGeneral(cards) {
     const panel=$('#specialty-general');
@@ -309,7 +328,9 @@ if (!mountDocumentScreen()) (() => {
     syncSortOptions();
     if (!append) {state.filtered = filterCards();state.renderedQuery=norm(state.query);}
     const grid = $('#results-grid'), visible = state.filtered.slice(0,state.visible);
-    grid.innerHTML = visible.map(cardHTML).join(''); grid.setAttribute('aria-busy','false');
+    grid.innerHTML = visible.map(cardHTML).join('');
+    state.reading?.mark(grid,visible);
+    grid.setAttribute('aria-busy','false');
     const count = state.filtered.length, total = state.topics.filter(topic => topic.cards.some(c => isCatalogCard(c)&&!isReturnCard(c))).length;
     const name = state.mode === 'favorites' ? 'Sus fichas favoritas' : state.mode === 'recent' ? 'Consultadas recientemente' : state.specialty || 'Criterios de referencia';
     $('#results-title').textContent = name;
@@ -331,10 +352,11 @@ if (!mountDocumentScreen()) (() => {
     $('#empty-remove-scope').textContent='Ver '+countText(otherScopes.length)+(state.scope==='national'?(otherScopes.length===1?' regional o de servicio':' regionales o de servicio'):state.scope==='regional'?(otherScopes.length===1?' nacional':' nacionales'):' de otros alcances');
     $('#empty-remove-source').hidden=!otherSources.length;
     $('#empty-remove-source').textContent='Ver '+countText(otherSources.length)+' de otros documentos';
-    // Sugerir, sin cambiar la búsqueda, un título a una edición de distancia.
+    // Una errata puede ser parte de un título compuesto. Solo proponer
+    // correcciones presentes en el catálogo, sin modificar la consulta.
     const typed=norm(state.query);
     let suggestion='';
-    if(!count&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&/^[a-z]{5,24}$/.test(typed)){
+    if(!count&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&typed.length<=72&&/[a-z]{5}/.test(typed)){
       const oneEdit=(a,b)=>{
         if(Math.abs(a.length-b.length)>1||a===b)return false;
         if(a.length<b.length)[a,b]=[b,a];
@@ -343,8 +365,22 @@ if (!mountDocumentScreen()) (() => {
         if(a.length>b.length)return a.slice(i+1)===b.slice(i);
         return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
       };
-      const candidate=filterCards({query:''}).find(hit=>oneEdit(typed,norm(hit.topic.name)));
-      if(candidate)suggestion=candidate.topic.name;
+      const candidates=filterCards({query:''});
+      const dictionary=new Map();
+      for(const {topic} of candidates){
+        for(const term of (topic.name+' '+topic.specialty).match(/[a-záéíóúñü]{4,25}/gi)||[]){
+          dictionary.set(norm(term),term.toLocaleLowerCase('es'));
+        }
+      }
+      const parts=typed.split(' ');
+      const unknown=parts.filter(token=>token.length>=5&&!dictionary.has(token));
+      if(unknown.length===1){
+        const options=[...dictionary].filter(([word])=>oneEdit(unknown[0],word));
+        if(options.length===1){
+          const proposed=parts.map(word=>dictionary.get(word)||(word===unknown[0]?options[0][1]:word)).join(' ');
+          if(filterCards({query:proposed}).length)suggestion=proposed;
+        }
+      }
     }
     $('#empty-suggestion').hidden=!suggestion;
     $('#empty-suggestion').value=suggestion;
@@ -370,8 +406,22 @@ if (!mountDocumentScreen()) (() => {
         ? 'El alcance seleccionado oculta resultados. Puede consultarlos sin perder su búsqueda ni los demás filtros.'
         : 'Hay resultados en otros documentos. Puede quitar solo el filtro de documento.';
     }
+    // Si una combinación de filtros deja la búsqueda sin resultados, ofrecer
+    // recuperarla sin borrar lo escrito ni modificar en silencio la selección.
+    state.rescueSearch=false;
+    if(!count&&typed&&!suggestion&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&!withoutPriority&&
+      (state.mode!=='all'||state.specialty||state.priority||state.scope||state.source)){
+      const any=filterCards({mode:'all',specialty:'',priority:'',scope:'',source:''});
+      if(any.length){
+        state.rescueSearch=true;
+        $('#empty-remove-limits').hidden=false;
+        $('#empty-remove-limits').textContent='Buscar en todo el catálogo ('+countText(any.length)+')';
+        $('#empty-copy').textContent='Hay coincidencias en el resto del catálogo. Puede consultarlas sin borrar su búsqueda.';
+      }
+    }
     $('#load-more').hidden = count <= state.visible;
-    $('#load-more').textContent = `Mostrar ${Math.min(PAGE_SIZE,count-state.visible)} criterios más`;
+    const more=Math.max(0,Math.min(PAGE_SIZE,count-state.visible));
+    $('#load-more').textContent = `Mostrar ${countText(more)} más`;
     const filters = [state.specialty,state.scope,state.priority,state.source].filter(Boolean).length;
     $('#active-filters-count').textContent = filters; $('#active-filters-count').hidden = !filters;
     $('#reset-filters').hidden = !filters && !state.query;
@@ -446,7 +496,7 @@ if (!mountDocumentScreen()) (() => {
   }
   function reviewPageLinksHTML(card) {
     const source=sourceFor(card),pages=[...new Set(arr(card.pages).map(Number).filter(page=>Number.isInteger(page)&&page>0))];
-    return `<div class="review-page-links"><span>Fuente ${esc(card.sourceId)}</span>${source.pageImageBase?pages.map(page=>`<a href="${esc(viewerURL(source,{...card,pages:[page]}))}" data-source-action="pages" aria-label="Ver página original ${page} de la fuente ${esc(card.sourceId)}">${icon('book')}Pág. ${page}</a>`).join(''):`<span>${esc(pageLabel(card))}</span>`}</div>`;
+    return `<div class="review-page-links"><span>Fuente ${esc(card.sourceId)}</span>${source.pageImageBase?pages.map(page=>`<a href="${esc(viewerURL(source,{...card,pages:[page]}))}" data-source-action="pages" aria-label="Pág. ${page} de la fuente ${esc(card.sourceId)}">${icon('book')}Pág. ${page}</a>`).join(''):`<span>${esc(pageLabel(card))}</span>`}</div>`;
   }
   function reviewSupplementsHTML(card,options={}) {
     const sections=reviewSupplements(card,options);
@@ -534,7 +584,7 @@ if (!mountDocumentScreen()) (() => {
     );
     const sourceCount=new Set(ordered.map(item=>item.sourceId)).size;
     const sections=ordered.length!==sourceCount;
-    const summary=sourceCount+' documentos'+(sections?' · '+ordered.length+' apartados':'');
+    const summary=sourceCount+(sourceCount===1?' documento':' documentos')+(sections?' · '+ordered.length+' apartados':'');
     const option=item=>{
       const source=sourceFor(item),selected=!choosing&&item.id===card.id;
       const variant=topic.variantLabels?.[item.id]||item.name;
@@ -542,13 +592,16 @@ if (!mountDocumentScreen()) (() => {
       const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
       const term=source.vigencia&&source.vigencia.length<=45?source.vigencia:'';
       const viaLink=shared&&card.id===item.id;
+      const sameSource=topic.cards.filter(other=>isCatalogCard(other)&&other.sourceId===item.sourceId);
+      const section=sameSource.length>1?sameSource.indexOf(item)+1:0;
+      const action=selected?'Volver':section?'Abrir '+section:'Abrir '+source.id;
       return `<a class="source-choice source-pick${selected?' is-selected':''}${viaLink?' via-link':''}" href="#ficha/${encodeURIComponent(item.id)}" data-source-choice="${esc(item.id)}" ${selected?'aria-current="true"':''}>
-        <span class="source-choice-label">${esc(source.id)} · ${esc(scopeLabel(item))}</span>
+        <span class="source-choice-label">${esc(source.id)} · ${esc(scopeLabel(item))}${section?' · Opción '+section+' de '+sameSource.length:''}</span>
         ${viaLink?'<span class="shared-document">Documento del enlace compartido</span>':''}
         <strong>${esc(sourceLabel(item))}</strong>
         ${extra?`<span class="source-variant">${esc(variant)}</span>`:''}
         <span class="pick-meta">${esc(pageLabel(item))}${warning?`<span class="pick-warning">${esc(warning)}</span>`:term?`<span class="pick-validity">Vigencia declarada · ${esc(term)}</span>`:''}</span>
-        <span class="source-choice-action">${selected?'Elegido':'Elegir '+esc(source.id)} ${icon('arrow')}</span></a>`;
+        <span class="source-choice-action">${esc(action)} ${icon(selected?'back':'arrow')}</span></a>`;
     };
     const field=(name,value)=>value?`<div class="comparison-field"><b>${esc(name)}</b><div>${esc(value)}</div></div>`:'';
     const comparison=item=>{
@@ -557,7 +610,7 @@ if (!mountDocumentScreen()) (() => {
       const names=[...new Set((item.referralGuide?.routes||[]).map(route=>route.name).filter(Boolean))];
       const pageLinks=arr(item.pages).map(page=>{
         const url='./?screen=source&source='+encodeURIComponent(source.id)+'&page='+encodeURIComponent(page)+'&return='+encodeURIComponent(location.hash||'#fuentes');
-        return `<a class="comparison-page" href="${esc(url)}" data-source-action="pages" aria-label="Consultar página ${esc(page)} de ${esc(source.id)}">Pág. ${esc(page)}</a>`;
+        return `<a class="comparison-page" href="${esc(url)}" data-source-action="pages" aria-label="Pág. ${esc(page)} de ${esc(source.id)}">Pág. ${esc(page)}</a>`;
       }).join('');
       const list=(name,values)=>{
         const lines=arr(values).map(x=>{
@@ -601,7 +654,8 @@ if (!mountDocumentScreen()) (() => {
     const missingText=state.preferred==='national'?'una fuente nacional':state.preferred==='regional'?'una fuente regional o de servicio':'una fuente propia del Hospital Tony Facio';
     return `<section class="topic-sources source-choice-required" aria-labelledby="topic-sources-title">
       <div class="topic-intro"><h2 id="topic-sources-title">Elija el documento para esta referencia</h2>
-      <p>${summary} · Listas de revisión independientes</p></div>
+      <p>${summary}. Cada lista se revisa por separado.</p>
+      <p class="source-order-help">El orden no indica prioridad. Revise el ámbito de cada documento según el destino de la referencia.</p></div>
       ${missing?`<p class="preference-missing">Este tema no tiene ${missingText} en el catálogo. Puede consultar las fuentes disponibles.</p>`:''}
       ${others.length?`<p class="filter-summary">Solo se muestran coincidencias con el filtro de ${specific?'documento':'alcance'}.</p>`:''}
       ${picks(filtered)}
@@ -669,11 +723,12 @@ if (!mountDocumentScreen()) (() => {
   }
   function saveDetailReading() {
     if(!state.currentId || $('#detail-screen').hidden)return;
-    safeWrite(sessionStorage,`${STORE}:detail:${state.currentId}`,{scrollY:Math.max(0,window.scrollY),detailTab:state.detailTab==='full'?'full':'summary'});
+    const openSections=$$('#detail-screen details').flatMap((node,index)=>node.open?[index]:[]);
+    safeWrite(sessionStorage,`${STORE}:detail:${state.currentId}`,{scrollY:Math.max(0,window.scrollY),openSections,detailTab:state.detailTab==='full'?'full':'summary'});
   }
   function detailReading(id) {
     const saved=safeRead(sessionStorage,`${STORE}:detail:${id}`,{})||{};
-    return {scrollY:Math.max(0,Number(saved.scrollY)||0),detailTab:saved.detailTab==='full'?'full':'summary'};
+    return {scrollY:Math.max(0,Number(saved.scrollY)||0),openSections:Array.isArray(saved.openSections)?saved.openSections:[],detailTab:saved.detailTab==='full'?'full':'summary'};
   }
   function applyDetailTab(tabName) {
     const transcription=$('#document-transcription');
@@ -714,6 +769,7 @@ if (!mountDocumentScreen()) (() => {
       const chooser=$('.source-choice-required');
       if(chooser?.dataset)chooser.dataset.fromCatalog=fromCatalog?'true':'false';
       if(returning){
+        if(Array.isArray(marker.openSections))$$('#detail-screen details').forEach((node,i)=>{node.open=marker.openSections.includes(i);});
         const comparison=$('.source-choice-required .document-comparison');
         if(comparison)comparison.open=true;
         state.comparisonScroll=Math.max(0,Number(marker.scrollY)||0);
@@ -748,6 +804,7 @@ if (!mountDocumentScreen()) (() => {
       state.returnReview = resume ? state.previousReview : null;
       saveDetailReading();
       renderDetail(card.id,true,true);
+      state.reading?.mark(panel,state.filtered,card.id);
       $('#new-review')?.focus({preventScroll:true});
       announce(resume ? 'Se recuperó la revisión de esta ficha.' : 'Nueva referencia sin marcas.');
     }
@@ -843,7 +900,7 @@ if (!mountDocumentScreen()) (() => {
     return `<a class="back-link" href="#">${icon('back')}Volver al catálogo</a><div class="info-page-heading"><p class="eyebrow">Una consulta, una referencia mejor sustentada</p><h1>Cómo usarla</h1><p>Una herramienta de consulta para Medicina General y para la revisión de referencias, con acceso a los documentos que respaldan cada criterio.</p><button type="button" class="button button-secondary installation-help-button" data-install-help aria-haspopup="dialog">Cómo instalar la app</button></div><div class="guide-grid">${steps.map((step,i)=>`<section class="guide-card"><span class="section-number">${i+1}</span><h2>${esc(step[0])}</h2><p>${esc(step[1])}</p></section>`).join('')}</div>`;
   }
   function renderAbout() {
-    return `<a class="back-link" href="#">${icon('back')}Volver al catálogo</a><div class="info-page-heading"><p class="eyebrow">Iniciativa de la DRIPSSHA · Huetar Atlántica</p><h1>Créditos y contacto</h1><p>Criterios de referencia: los documentos de respaldo disponibles en el momento de la consulta.</p></div><div class="credits-grid"><section class="info-panel about-panel"><h2>Iniciativa regional</h2><p><strong>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</strong><br>DRIPSSHA · Caja Costarricense de Seguro Social</p><p>Iniciativa de la herramienta y organización del contenido para facilitar la consulta de los criterios de referencia.</p></section><section class="info-panel about-panel"><h2>Documentos de respaldo</h2><p>Los documentos institucionales corresponden a la CCSS y a los equipos autores identificados en cada fuente. La app organiza su consulta, conserva sus condiciones y enlaza las páginas de respaldo.</p><p>La autoría, el alcance, el aval identificado y la vigencia declarada se presentan en <a href="#fuentes">Fuentes y versiones</a>. Los documentos regionales, de servicio o de procedencia pendiente mantienen esa identificación.</p><p>La disponibilidad de un documento en esta app no confirma por sí misma su vigencia ni sustituye el aval institucional de sus criterios.</p></section></div><section class="info-panel about-panel"><h2>El propósito</h2><p>Facilitar la consulta de los criterios institucionales para preparar referencias completas desde el primer nivel y apoyar su revisión. Cada ficha reúne las condiciones documentadas para referir, con los requisitos y su fuente.</p><h2>Actualización del contenido</h2><p>Actualizada: <time datetime="${esc(APP_RELEASE.updatedAt)}">${esc(UPDATED_LABEL)}</time> · Costa Rica.</p><p>Corte documental: 28 de octubre de 2026. Las fichas se basan en las copias identificadas en Fuentes. Los documentos con periodos impresos concluidos o procedencia pendiente se identifican como tales.</p><p>Favoritas y consultas recientes se guardan en este dispositivo. Las marcas de revisión se conservan durante la sesión del navegador. Esta versión está disponible para revisión de su contenido y funcionamiento.</p></section>${feedbackPanel()}`;
+    return `<a class="back-link" href="#">${icon('back')}Volver al catálogo</a><div class="info-page-heading"><p class="eyebrow">Iniciativa de la DRIPSSHA · Huetar Atlántica</p><h1>Créditos y contacto</h1><p>Criterios de referencia: los documentos de respaldo disponibles en el momento de la consulta.</p></div><div class="credits-grid"><section class="info-panel about-panel"><h2>Iniciativa regional</h2><p><strong>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</strong><br>DRIPSSHA · Caja Costarricense de Seguro Social</p><p>Iniciativa de la herramienta y organización del contenido para facilitar la consulta de los criterios de referencia.</p></section><section class="info-panel about-panel"><h2>Documentos de respaldo</h2><p>Los documentos institucionales corresponden a la CCSS y a los equipos autores identificados en cada fuente. La app organiza su consulta, conserva sus condiciones y enlaza las páginas de respaldo.</p><p>La autoría, el alcance, el aval identificado y la vigencia declarada se presentan en <a href="#fuentes">Fuentes y versiones</a>. Los documentos regionales, de servicio o de procedencia pendiente mantienen esa identificación.</p><p>La disponibilidad de un documento en esta app no confirma por sí misma su vigencia ni sustituye el aval institucional de sus criterios.</p></section></div><section class="info-panel about-panel"><h2>El propósito</h2><p>Facilitar la consulta de los criterios institucionales para preparar referencias completas desde el primer nivel y apoyar su revisión. Cada ficha reúne las condiciones documentadas para referir, con los requisitos y su fuente.</p><h2>Actualización del contenido</h2><p>Actualizada: <time datetime="${esc(APP_RELEASE.updatedAt)}">${esc(UPDATED_LABEL)}</time> · Costa Rica.</p><p>Corte documental: 28 de octubre de 2026. Las fichas se basan en las copias identificadas en Fuentes. Los documentos con periodos impresos concluidos o procedencia pendiente se identifican como tales.</p><p>Favoritas y consultas recientes se guardan en este dispositivo. Las marcas de revisión se conservan durante la sesión del navegador.</p><h2>Privacidad y estadísticas de uso</h2><p>La aplicación usa Google Analytics para medir el uso y las consultas de fichas. No envía a Analytics el texto que escribe en el buscador. Evite ingresar datos de pacientes.</p></section>${feedbackPanel()}`;
   }
   function renderUpdateDate() {
     $$('[data-app-updated]').forEach(item=>{
@@ -863,9 +920,13 @@ if (!mountDocumentScreen()) (() => {
   function handleRoute() {
     if(!state.ready)return;
     const hash=location.hash.replace(/^#/,'');
-    if(state.lastScreen==='catalog') saveCatalog(window.scrollY);
+    if(state.lastScreen==='catalog'&&!state.navigatingFromCatalog) saveCatalog(window.scrollY);
     if(state.lastScreen==='detail') saveDetailReading();
-    if(!hash.startsWith('ficha/'))safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
+    if(!hash.startsWith('ficha/')){
+      state.navigatingFromCatalog=false;
+      safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
+      safeWrite(sessionStorage,`${STORE}:returnComparison`,null);
+    }
     if(hash.startsWith('ficha/')){
       let id;try{id=decodeURIComponent(hash.slice(6));}catch{id='';}
       const returnMarker=safeRead(sessionStorage,`${STORE}:returnDetail`,null),restoreReading=returnMarker?.id===id;
@@ -873,14 +934,34 @@ if (!mountDocumentScreen()) (() => {
       if(returnMarker)safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
       showScreen('detail');renderDetail(id,restoreReading);
       const reading=restoreReading?detailReading(id):{scrollY:state.comparisonScroll||0};
+      if(restoreReading)$$('#detail-screen details').forEach((node,i)=>{if(reading.openSections.includes(i))node.open=true;});
+      if((restoreReading||reading.scrollY)&&state.query&&!state.filtered.length)state.filtered=filterCards();
+      state.reading?.mark($('#detail-screen'),state.filtered,id);
       state.comparisonScroll=0;
       requestAnimationFrame(()=>{$('#detail-title')?.focus({preventScroll:true});window.scrollTo(0,reading.scrollY);});
     }else if(['guia','fuentes','acerca','cambios'].includes(hash)){
       state.currentId='';showScreen('info');$('#info-screen').innerHTML=hash==='fuentes'?renderSources():hash==='guia'?renderGuide():renderAbout();
-      document.title=`${hash==='fuentes'?'Fuentes y versiones':hash==='guia'?'Cómo usarla':'Créditos y contacto'} · Criterios de referencia`;window.scrollTo(0,0);
+      document.title=`${hash==='fuentes'?'Fuentes y versiones':hash==='guia'?'Cómo usarla':'Créditos y contacto'} · Criterios de referencia`;
+      const marker=safeRead(sessionStorage,`${STORE}:returnInfo`,null);
+      if(marker)safeWrite(sessionStorage,`${STORE}:returnInfo`,null);
+      const y=marker?.hash===location.hash?Math.max(0,Number(marker.scrollY)||0):0;
+      requestAnimationFrame(()=>{
+        if(state.lastScreen!=='info'||location.hash!=='#'+hash)return;
+        window.scrollTo(0,y);
+        if(marker?.hash===location.hash)state.reading?.restoreSource(marker);
+      });
     }else{
+      if(state.refreshOnReturn&&state.lastScreen&&state.lastScreen!=='catalog'){
+        saveCatalog();location.reload();return;
+      }
       state.currentId='';showScreen('catalog');renderCatalog();document.title='Criterios de referencia · DRIPSSHA';
-      requestAnimationFrame(()=>window.scrollTo(0,state.scroll));
+      requestAnimationFrame(()=>{
+        if(state.returnCard){
+          const card=$$('#results-grid .card-main, #specialty-general [data-card-link]').find(link=>link.dataset.cardLink===state.returnCard);
+          card?.focus({preventScroll:true});state.returnCard='';
+        }
+        window.scrollTo(0,state.scroll);
+      });
     }
   }
   function resetFilters() {
@@ -902,7 +983,10 @@ if (!mountDocumentScreen()) (() => {
       announce('Se actualizó el orden de las fuentes. La búsqueda se conserva.');
     });
     $('#empty-remove-scope').addEventListener('click',()=>removeFilter('scope'));
-    $('#empty-remove-limits').addEventListener('click',()=>{state.source='';removeFilter('scope');});
+    $('#empty-remove-limits').addEventListener('click',()=>{
+      if(state.rescueSearch){state.mode='all';state.specialty='';state.priority='';}
+      state.source='';removeFilter('scope');
+    });
     $('#empty-remove-source').addEventListener('click',()=>removeFilter('source'));
     $('#empty-suggestion').addEventListener('click',event=>{
       state.query=event.currentTarget.value;measureSearch();state.sort='relevance';state.visible=PAGE_SIZE;
@@ -914,16 +998,34 @@ if (!mountDocumentScreen()) (() => {
     $('#active-filter-list').addEventListener('click',event=>{const button=event.target.closest('[data-remove-filter]');if(button)removeFilter(button.dataset.removeFilter);});
     $('#empty-remove-priority').addEventListener('click',()=>removeFilter('priority'));
     $('#empty-reset').addEventListener('click',()=>{state.mode='all';resetFilters();});
-    $('#load-more').addEventListener('click',()=>{state.visible+=PAGE_SIZE;renderCatalog(true);saveCatalog(window.scrollY);});
-    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented){state.finalizeSearch?.();saveCatalog(window.scrollY);state.navigatingFromCatalog=true;}});
+    $('#load-more').addEventListener('click',()=>{
+      const firstNew=state.visible;
+      state.visible+=PAGE_SIZE;renderCatalog(true);saveCatalog(window.scrollY);
+      const item=$$('#results-grid .card-main')[firstNew];
+      if(item){item.focus({preventScroll:true});item.scrollIntoView({block:'nearest'});}
+    });
+    $('#catalog-screen').addEventListener('click',event=>{const favorite=event.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite);return;}if(event.target.closest('[data-card-link]')&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented){state.finalizeSearch?.();saveCatalog(window.scrollY);state.returnCard=event.target.closest('[data-card-link]').dataset?.cardLink;state.navigatingFromCatalog=true;}});
     document.addEventListener('click',event=>{
       const sourceChoice=event.target.closest('[data-source-choice]');
       const plainClick=!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&!event.defaultPrevented;
-      if(sourceChoice&&plainClick){event.preventDefault();chooseDocument(sourceChoice.dataset.sourceChoice);return;}
+      if(sourceChoice&&plainClick){
+        event.preventDefault();
+        if(sourceChoice.dataset.sourceChoice===state.currentId){
+          const comparison=sourceChoice.closest('.document-comparison');
+          if(comparison)comparison.open=false;
+          $('#detail-source-select')?.focus();
+        }else chooseDocument(sourceChoice.dataset.sourceChoice);
+        return;
+      }
+      if(plainClick&&state.lastScreen==='info'&&event.target.closest('a[data-source-action="pages"]')){
+        const link=event.target.closest('a[data-source-action="pages"]');
+        safeWrite(sessionStorage,`${STORE}:returnInfo`,{hash:location.hash,scrollY:window.scrollY,href:link.href,top:link.getBoundingClientRect().top});
+      }
       if(!state.currentId&&plainClick&&event.target.closest('.source-choice-required .comparison-page')){
         safeWrite(sessionStorage,`${STORE}:returnComparison`,{
           hash:location.hash,fromCatalog:$('.source-choice-required')?.dataset?.fromCatalog==='true',
-          shared:Boolean($('.source-choice-required .shared-document')),scrollY:window.scrollY
+          shared:Boolean($('.source-choice-required .shared-document')),scrollY:window.scrollY,
+          openSections:$$('#detail-screen details').flatMap((node,i)=>node.open?[i]:[])
         });
       }
       if(state.currentId&&!$('#detail-screen').hidden&&plainClick&&event.target.closest('a[data-source-action="pages"],a[href^="./?screen=source"]')){
@@ -976,7 +1078,119 @@ if (!mountDocumentScreen()) (() => {
   }
   async function installServiceWorker() {
     if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;
-    try{const hadController=Boolean(navigator.serviceWorker.controller);let refreshed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!refreshed){refreshed=true;location.reload();}});await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});}catch{ /* La consulta no depende del registro sin conexión. */ }
+    try{
+      const hadController=Boolean(navigator.serviceWorker.controller);
+      let refreshed=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(!hadController||refreshed)return;
+        refreshed=true;
+        if(!state.ready||state.lastScreen!=='catalog'||document.querySelector('dialog[open]')||document.activeElement?.id==='search'){
+          announce('Actualización disponible. Se aplicará al volver a abrir el catálogo.');
+          state.refreshOnReturn=true;
+          return;
+        }
+        saveCatalog(window.scrollY);
+        location.reload();
+      });
+      await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
+    }catch{ /* La consulta no depende del registro sin conexión. */ }
   }
+  function readingTools(){
+    const top=document.createElement('button');
+    top.title='Volver al inicio';top.type='button';top.className='reading-top button button-secondary no-print';
+    top.innerHTML=icon('back')+'<span>Volver al inicio</span>';
+    top.addEventListener('click',()=>{
+      const target=state.lastScreen==='detail'?$('#detail-title'):state.lastScreen==='catalog'?$('#main'):$('#info-screen h1');
+      if(target)target.tabIndex=-1;
+      target?.focus({preventScroll:true});
+      window.scrollTo({top:0,behavior:'instant'});
+    });
+    const bar=document.createElement('div');
+    bar.className='reading-meter no-print';
+    bar.setAttribute('aria-hidden','true');
+    $('main').append(top,bar);
+    let scheduled=false;
+    function refresh(){
+      scheduled=false;
+      const detail=$('#detail-screen'),height=window.innerHeight;
+      const end=detail.offsetTop+detail.offsetHeight-height;
+      bar.hidden=detail.hidden||end<height*.5;
+      if(!bar.hidden)bar.style.transform='scaleX('+Math.max(0,Math.min(1,window.scrollY/end))+')';
+      top.classList.toggle('scrolled',window.scrollY>height*.7);
+      top.hidden=($('#catalog-screen').offsetHeight+detail.offsetHeight+$('#info-screen').offsetHeight)<height;
+    }
+    const schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(refresh);}};
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',schedule);
+    if(window.ResizeObserver)new ResizeObserver(schedule).observe($('main'));
+    schedule();
+    // Se resaltan nodos de texto, sin insertar la consulta como código HTML,
+    // cambiar las casillas o alterar los documentos y los textos para copiar.
+    function mark(panel,hits,id){
+      schedule();
+      if(!state.query||!hits?.length)return;
+      const hit=id?hits.find(result=>result.allCards.some(item=>item.id===id)):null;
+      const tokens=id?hit?.match?.tokens:hits.flatMap(item=>item.match?.tokens||[]);
+      if(!tokens?.length)return;
+      const phrases={
+        hta:['hipertension arterial'],
+        dm1:['dm 1','dm tipo 1','diabetes tipo i','diabetes tipo 1','diabetes mellitus tipo i','diabetes mellitus tipo 1','diabetes mellitas tipo 1'],
+        dm2:['dm 2','dm tipo 2','diabetes tipo ii','diabetes tipo 2','diabetes mellitus tipo ii','diabetes mellitus tipo 2','diabetes mellitus tipo 1 o 2','dm 1 y 2'],
+        erc:['enfermedad renal cronica'],asma:['asmaticos','asmaticas','asmatico','asmatica']
+      };
+      const terms=new Set(tokens.filter(word=>word.length>=3&&!['con','los','las','por','del','para','una','sin','que','tipo'].includes(word)));
+      if(!terms.size||terms.size>24||[...terms].some(term=>term.length>80))return;
+      for(const word of terms)if(Object.hasOwn(phrases,word))for(const phrase of phrases[word])terms.add(phrase);
+      const expressions=[...terms].sort((a,b)=>b.length-a.length).map(value=>{
+        const text=value.replace(/ /g,'\\s+');
+        return value.length<=3||value.includes(' ')||['asma','epoc'].includes(value)?'\\b'+text+'\\b':text;
+      });
+      const pattern=new RegExp(expressions.join('|'),'g');
+      const selector=id?'#detail-title,.detail-specialty,.checklist-text,.guide-original,.guide-note,.full-source-text,.source-variant,.review-supplement li':'.card-main h3,.card-specialty,.card-excerpt';
+      for(const block of $$(selector,panel)){
+        const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
+        const nodes=[];
+        while(walker.nextNode())if(!walker.currentNode.parentElement.closest('mark,small'))nodes.push(walker.currentNode);
+        for(const node of nodes){
+          const text=node.nodeValue;
+          const folded=text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+          if(folded.length!==text.length)continue;
+          let start=0;
+          const fragment=document.createDocumentFragment();
+          for(const match of folded.matchAll(pattern)){
+            const mark=document.createElement('mark');mark.className='search-hit';
+            mark.textContent=text.slice(match.index,match.index+match[0].length);
+            fragment.append(text.slice(start,match.index),mark);
+            start=match.index+match[0].length;
+          }
+          if(start){fragment.append(text.slice(start));node.replaceWith(fragment);}
+        }
+      }
+    }
+    // Al cargar el registro, las etiquetas de conexión de los PDF pueden
+    // cambiar de alto. Mantener el enlace consultado en su posición.
+    function restoreSource(marker){
+      const panel=$('#info-screen');
+      const link=$$('a[data-source-action="pages"]',panel).find(a=>a.href===marker.href);
+      if(!link||!Number.isFinite(marker.top))return;
+      const align=()=>{
+        if(!link.isConnected||panel.hidden)return;
+        const delta=link.getBoundingClientRect().top-marker.top;
+        if(Math.abs(delta)>1)window.scrollBy(0,delta);
+      };
+      align();
+      if(!window.ResizeObserver)return;
+      const observer=new ResizeObserver(align);
+      const gestures=['wheel','pointerdown','touchstart','keydown'];
+      const stop=()=>{
+        observer.disconnect();
+        for(const event of gestures)window.removeEventListener(event,stop);
+      };
+      for(const event of gestures)window.addEventListener(event,stop,{passive:true});
+      observer.observe(panel);setTimeout(stop,1200);
+    }
+    return {mark,restoreSource};
+  }
+  state.reading=readingTools();
   renderUpdateDate();attachEvents();updateNetwork();loadData();installServiceWorker();
 })();

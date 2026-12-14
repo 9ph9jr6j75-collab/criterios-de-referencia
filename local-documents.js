@@ -3,6 +3,13 @@
  'use strict';
  if (new URLSearchParams(location.search).has('screen')) return;
  const pending=new Set();
+ // La conexión puede cambiar mientras CacheStorage responde.
+ const checks=new WeakMap();
+ const fileHeader=async(blob,image)=>{
+   const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+   const first=String.fromCharCode(...bytes);
+   return image?first.startsWith('RIFF')&&first.slice(8,12)==='WEBP':first.startsWith('%PDF-');
+ };
  const base=new URL('./',document.baseURI);
  const path=file=>new URL(file,base).href;
  const label=stamp=>new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(stamp);
@@ -31,29 +38,37 @@
    if(!el.isConnected||el.dataset.busy)return;
    const files=targets(el,el.dataset.doc);
    const btn=el.querySelector('button'),msg=el.querySelector('small'),remove=el.querySelector('[data-unsave]');
-   btn.disabled=pending.has(el.dataset.doc);
+   const key={};checks.set(el,key);
+   const stale=()=>!el.isConnected||el.dataset.busy||checks.get(el)!==key;
+   btn.disabled=!navigator.onLine||pending.has(el.dataset.doc);
    try{
      const cache=await cacheReady();
      const saved=await cache.match(path(files[0]));
-     if(!el.isConnected||el.dataset.busy)return;
+     if(stale())return;
      const stamp=Number(saved?.headers.get('X-Saved-At')||0);
      const pages=files.length-1;
      const all=saved&&(!pages||(await Promise.all(files.slice(1).map(f=>cache.match(path(f))))).every(Boolean));
+     if(stale())return;
      remove.hidden=!saved;
      btn.hidden=!!all;
      btn.textContent=saved?'Guardar páginas citadas':'Guardar para usar sin conexión';
-     msg.textContent=saved?'PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+(pages?(all?' · Incluye las páginas citadas.':' · Las páginas del visor requieren conexión.'):''):'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.';
+     msg.textContent=saved?'PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+(pages?(all?' · Incluye las páginas citadas.':' · Faltan páginas del visor. Guárdelas cuando tenga conexión.'):''):(navigator.onLine?'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.':'Este PDF no está guardado. Podrá descargarlo cuando vuelva la conexión.');
      el.classList.toggle('available',!!saved);
    }catch{
-     msg.textContent=navigator.onLine?'Se guarda solo en este dispositivo.':'Sin conexión. Consulte los documentos guardados.';
+     if(stale())return;
+     btn.disabled=true;
+     remove.hidden=true;
+     msg.textContent=navigator.onLine?'El guardado aún no está disponible en este navegador.':'Sin conexión. No se pudo comprobar la copia local.';
    }
  }
  async function handle(el,remove){
    const id=el.dataset.doc;
+   if(!remove&&!navigator.onLine){sync(el);return;}
    if(pending.has(id))return;
    const files=targets(el,id),msg=el.querySelector('small');
-   el.dataset.busy='1';pending.add(id);
+   el.dataset.busy='1';checks.delete(el);pending.add(id);
    el.querySelectorAll('button').forEach(b=>b.disabled=true);
+   if(remove)msg.textContent='Retirando la copia local…';
    let reason='';
    try{
      const cache=await cacheReady();
@@ -68,8 +83,9 @@
          try{
            const r=await fetch(path(f),{cache:'no-cache',signal:ctrl.signal});
            const kind=i?'image/webp':'application/pdf';
-           if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes(kind))throw Error('No se recibió el documento solicitado.');
-           const blob=await r.blob();if(!blob.size)throw Error('Se recibió un archivo vacío.');
+           if(r.status!==200||r.redirected||!r.headers.get('Content-Type')?.toLowerCase().includes(kind))throw Error('No se recibió el documento solicitado.');
+           const blob=await r.blob();
+           if(!blob.size||!await fileHeader(blob,i>0))throw Error('El archivo recibido no corresponde al formato esperado. Intente de nuevo.');
            const current=await cacheReady();
            await current.put(path(f),new Response(blob,{headers:{'Content-Type':kind,'Content-Length':String(blob.size),'X-Saved-At':String(Date.now())}}));
          }finally{clearTimeout(timer)}
@@ -81,7 +97,7 @@
      pending.delete(id);delete el.dataset.busy;
      el.querySelectorAll('button').forEach(b=>b.disabled=false);
      await Promise.all([...document.querySelectorAll('.local-doc[data-doc="'+id+'"]')].map(sync));
-     if(reason)msg.textContent=reason;
+     if(reason)msg.textContent=(el.classList.contains('available')?'El PDF sigue guardado. ':'')+reason;
    }
  }
  function attach(){
@@ -103,6 +119,8 @@
  });
  for(const id of ['detail-screen','info-screen']){const root=document.getElementById(id);if(root)observer.observe(root,{childList:true,subtree:true})}
  navigator.serviceWorker?.addEventListener('controllerchange',changed);
+ // Dejar que la aplicación compruebe las actualizaciones al volver a estar en línea.
+ window.addEventListener('online',()=>navigator.serviceWorker?.getRegistration().then(reg=>reg?.update()).catch(()=>{}));
  for(const e of ['pageshow','online','offline'])window.addEventListener(e,changed);
  attach();
 })();

@@ -3,3 +3,15 @@
 
 .print-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.print-toolbar{position:sticky;top:0;background:#eff5fb;z-index:2}.print-help[role="status"]{border-color:#8eafc9;background:#e7f1fa;font-weight:600}@media(max-width:620px){.print-actions{flex-direction:column;align-items:stretch}.print-actions .button{width:100%}.print-toolbar{position:static}}
 @media screen and (max-width:620px){.print-toolbar{position:sticky;top:0;padding-top:max(14px,env(safe-area-inset-top));z-index:2}}
+
+/* La copia de consulta utiliza tinta negra y conserva juntos los datos de procedencia. */
+@media print {
+ #print-content, #print-content * { color:#000!important;background:#fff!important;border-color:#aaa!important;box-shadow:none!important;text-shadow:none!important;overflow-wrap:anywhere; }
+ #print-content :is(.document-heading,.document-footer,.source-url,dt,dd,.checklist-note) { break-inside:avoid; }
+ #print-content :is(h1,h2,h3,h4,.document-heading,.requirement-list,dt) { break-after:avoid; }
+ #print-content :is(p,pre,li) { orphans:3;widows:3; }
+ #print-content .metadata { font-size:9pt;grid-template-columns:32mm minmax(0,1fr); }
+ #print-content .source-url,#print-content .document-footer { font-size:8.5pt;line-height:1.35; }
+ #print-content .document-footer p { margin:4pt 0; }
+ #print-content .document-footer { margin-top:10pt;padding-top:4pt; }
+}

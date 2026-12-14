@@ -74,7 +74,7 @@ export function mountReferralGuide(root, {card, source, saved, save, controls = 
       const href = source.pageImageBase ? pageLink(page) : pdfPageURL(source, page, document.baseURI);
       if (!href) return;
       link.href = href;
-      link.setAttribute('aria-label', 'Ver página ' + page + ' de la fuente ' + source.id);
+      link.setAttribute('aria-label', 'Pág. ' + page + ' de la fuente ' + source.id);
       if (source.pageImageBase) link.dataset.sourceAction = 'pages';
       else { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
       links.append(link);

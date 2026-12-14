@@ -99,3 +99,46 @@
     .source-choice.source-pick>span.source-choice-action{grid-column:1;grid-row:auto;flex-direction:row;max-width:none;justify-self:start;gap:6px;padding:3px 7px}
   }
 }
+
+/* Ayudas de lectura independientes de la revisión clínica y la impresión. */
+@media screen{
+  .search-hit{
+    color:inherit;background:#ffed96;border-radius:3px;
+    box-shadow:inset 0 -1px #ba8e15
+  }
+  html[data-theme=dark] .search-hit{background:#604713;color:#fff6d3;box-shadow:inset 0 -1px #f5cc60}
+  .source-choice-required .topic-intro .source-order-help{
+    font-size:.92em;line-height:1.4;color:var(--ap-muted,var(--muted))
+  }
+  .source-choice-required .topic-intro p:first-of-type{margin-bottom:5px}
+  .reading-meter:not([hidden]){
+    height:3px;position:fixed;top:0;left:0;width:100%;pointer-events:none;z-index:50;
+    transform-origin:left center;background:var(--ap-control,var(--teal))
+  }
+  .reading-top:not([hidden]){
+    display:flex;margin:0 auto 28px;min-height:44px;align-items:center;
+    border-radius:24px;font-size:1rem;padding:9px 16px
+  }
+  .reading-top svg{transform:rotate(90deg);flex:none}
+  /* Solo se fija si el margen lateral libre permite alojar el botón. */
+  @media(min-width:1340px){
+    .reading-top{position:fixed;right:16px;bottom:45px;margin:0!important;z-index:40;box-shadow:0 2px 12px #0b2d521f}
+    .reading-top:not(.scrolled){display:none!important}
+    .reading-top:not([hidden]){padding:0;justify-content:center;width:46px;min-height:46px}
+    .reading-top span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  }
+  html[data-theme=dark] .share-card-dialog{background:var(--ap-surface);color:var(--ink);border-color:var(--ap-border)}
+  html[data-theme=dark] .share-card-dialog input,
+  html[data-theme=dark] .share-card-dialog #share-card-close{
+    background:var(--ap-paper);color:var(--ap-accent);border-color:var(--ap-border)
+  }
+  html[data-theme=dark] .share-card-dialog :is(button,.share-card-buttons a){
+    background:var(--ap-control);color:var(--ap-on);border-color:var(--ap-control)
+  }
+}
+@media print{
+  .search-hit{color:inherit;background:none;box-shadow:none}
+}
+@media screen{
+  .active-document-label>span{min-width:0;overflow-wrap:anywhere}
+}

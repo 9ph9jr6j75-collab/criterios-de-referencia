@@ -1,0 +1,36 @@
+name: Revisar cambios
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    name: Pruebas de regresión
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Preparar la lectura y la verificación de documentos
+        run: |
+          if ! command -v pdftotext >/dev/null || ! command -v pdfinfo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y poppler-utils
+          fi
+          python3 -m venv "$RUNNER_TEMP/pdf-tools"
+          "$RUNNER_TEMP/pdf-tools/bin/pip" install PyMuPDF==1.26.6 Pillow==12.0.0
+          echo "$RUNNER_TEMP/pdf-tools/bin" >> "$GITHUB_PATH"
+      - name: Ejecutar las pruebas de regresión
+        run: node scripts/verify-all.mjs
+      - name: Compilar y comprobar la edición terminada
+        run: |
+          node scripts/build.mjs
+          node scripts/check-sw.mjs --dist

@@ -10,48 +10,60 @@ env:
   FIREBASE_SITE: criterios-referencia-dripssha
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   # Ningún control horario puede cancelar una publicación pendiente.
-  group: ${{ github.event_name == 'schedule' && 'control-horario' || 'pages' }}
+  group: ${{ github.event_name == 'schedule' && 'control-horario' || github.ref == 'refs/heads/main' && 'pages' || format('sin-publicar-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name != 'schedule'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     outputs:
       marker: ${{ steps.inventory.outputs.marker }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
-      - uses: actions/checkout@v6
-      - name: Preparar el visor de documentos
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Preparar la lectura y la verificación de documentos
         run: |
+          if ! command -v pdftotext >/dev/null || ! command -v pdfinfo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y poppler-utils
+          fi
           python3 -m venv "$RUNNER_TEMP/pdf-tools"
           "$RUNNER_TEMP/pdf-tools/bin/pip" install PyMuPDF==1.26.6 Pillow==12.0.0
           echo "$RUNNER_TEMP/pdf-tools/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache/guide-pages
           key: guide-pages-${{ runner.os }}-${{ hashFiles('scripts/render-guide-pages.py', '.github/workflows/github-pages.yml') }}-${{ hashFiles('assets/documents/N2*.pdf', 'assets/documents/N3*.pdf') }}
           restore-keys: |
             guide-pages-${{ runner.os }}-${{ hashFiles('scripts/render-guide-pages.py', '.github/workflows/github-pages.yml') }}-
-      - name: Comprobar datos y navegación de fuentes
-        run: node scripts/check.mjs
-      - name: Preparar aplicación
-        run: node scripts/build.mjs
-      - uses: actions/configure-pages@v5
-      - name: Preparar las huellas de las fichas y los documentos
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
+      - name: Ejecutar las pruebas de regresión
+        run: node scripts/verify-all.mjs
+      - name: Compilar y comprobar la edición terminada
+        run: |
+          node scripts/build.mjs
+          node scripts/check-sw.mjs --dist
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Identificar la versión que se publicará en ambos sitios
         id: inventory
         run: node .github/workflows/espejos.cjs preparar
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist
+
   deploy:
-    if: github.event_name != 'schedule'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -60,12 +72,11 @@ jobs:
     steps:
       - name: Publicar
         id: deployment
-        uses: actions/deploy-pages@v4
-
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
   firebase:
     name: Publicar en Firebase Hosting
-    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: deploy
     runs-on: ubuntu-latest
     permissions:
@@ -74,15 +85,15 @@ jobs:
     env:
       FIREBASE_PROJECT: aplicativos-dripssha
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           sparse-checkout: .github
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: github-pages
           path: ${{ runner.temp }}/pages
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
       - name: Preparar la misma versión para el dominio de Firebase
@@ -131,7 +142,7 @@ jobs:
       - name: Instalar Firebase CLI
         run: npm install --global firebase-tools@15.39.0
       - name: Autorizar solo la publicación en el proyecto de Firebase
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
           workload_identity_provider: projects/662311962387/locations/global/workloadIdentityPools/github-hosting/providers/github
           service_account: github-hosting@aplicativos-dripssha.iam.gserviceaccount.com
@@ -174,12 +185,12 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Hay otra publicación en curso. Esa publicación realizará la comprobación." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         if: steps.guard.outputs.skip != 'true'
         with:
           sparse-checkout: .github
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.guard.outputs.skip != 'true'
         with:
           node-version: '24'

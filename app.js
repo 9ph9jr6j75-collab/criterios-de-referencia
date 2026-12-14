@@ -206,7 +206,27 @@ if (!mountDocumentScreen()) (() => {
     const aliases = norm([...arr(card.aliases),topic?.name,...(topic?.cards||[]).map(member=>member.name)].join(' '));
     const full = norm([card.name,specialty,aliases,card.priority,...arr(card.criteria).map(textOf),...arr(card.studies).map(textOf),...arr(card.prior).map(textOf),...arr(card.notes).map(textOf),card.fullText,card.context].filter(Boolean).join(' '));
     const heading = norm(topic?.name || card.name);
+    // Los alias solo existen en el índice. Nunca se sustituyen términos en la ficha.
     const words = new Set(full.split(' '));
+    const clinicalTerms = {
+      hpb:/\bhiperplasia (?:prostatica benigna|benigna de (?:la )?prostata)\b/,
+      epoc:/\benfermedad pulmonar obstructiva cronica\b/,
+      itu:/\binfeccion(?:es)? (?:del tracto urinario|de (?:las )?vias urinarias|urinarias?)\b/,
+      iam:/\binfarto agudo de(?:l)? miocardio\b/,
+      vih:/\bvirus de (?:la )?inmunodeficiencia humana\b/,
+      oga:/\bodontologia general avanzada\b/,
+      orl:/\botorrinolaringologia\b/,
+      tac:/\btomografia axial computari[sz]ada\b/,
+      ecg:/\belectrocardiogramas?\b/,
+      lumbalgia:/\b(?:dolor(?:es)? lumbar(?:es)?|lumbalgias?)\b/,
+      cancer:/\bca (?:de )?mama\b/
+    };
+    for(const [word,pattern] of Object.entries(clinicalTerms)){
+      if(pattern.test(full))words.add(word);
+    }
+    for(const match of full.matchAll(/\b(?:e i s a m|r m c|h p b|e p o c|i t u|i a m|v i h|o g a|o r l|t a c|e c g)\b/g)){
+      words.add(match[0].replaceAll(' ',''));
+    }
     // Las siglas se indexan como palabras. "erc" en "comercio" no es un diagnóstico.
     const abbreviate = text => text
       .replace(/\benfermedad renal cronica\b/g, 'erc')
@@ -230,12 +250,18 @@ if (!mountDocumentScreen()) (() => {
       .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:ii|2)\b/g,'dm2')
       .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:i|1)\b/g,'dm1')
       .replace(/\bh t a\b/g,'hta').replace(/\be r c\b/g,'erc')
-      .replace(/\be p o c\b/g,'epoc');
+      .replace(/\b(?:e i s a m|r m c|h p b|e p o c|i t u|i a m|v i h|o g a|o r l|t a c|e c g)\b/g,m=>m.replaceAll(' ',''))
+      .replace(/\b(?:ca|c a)(?= (?:de )?mama\b)/g,'cancer')
+      .replace(/\bcefaleas\b/g,'cefalea')
+      .replace(/\bnodulos\b/g,'nodulo')
+      .replace(/\btiroideos\b/g,'tiroideo')
+      .replace(/\blumbalgias\b/g,'lumbalgia');
     const expanded = query.replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
-      .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
+      .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension')
+      .replace(/\bdolor(?:es)? lumbar(?:es)?\b/g,'lumbalgia');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:value.split(' ').filter(Boolean)}));
-    const exactWord = new Set(['asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg']);
+    const exactWord = new Set(['asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
     const matches=(idx,t)=>exactWord.has(t) ? idx.words.has(t) : idx.full.includes(t);
     const scores = new Map();
     const scoreMatch=(index,search)=>{
@@ -728,7 +754,7 @@ if (!mountDocumentScreen()) (() => {
     return links.length ? `<section class="info-panel guide-related" aria-label="Documentos relacionados"><h2>Consultar otro documento</h2>${links.join('')}</section>` : '';
   }
   function sourcePanel(source,card) {
-    return `<section class="source-panel" data-cited-pages="${esc(arr(card.pages).join(','))}" aria-label="Documento de respaldo"><p class="eyebrow">Fuente que respalda esta ficha · ${esc(source.id)}</p><h3>${esc(source.titulo)}</h3><div class="source-metadata"><span>${esc(source.codigo || 'Sin código identificado')}</span><span>${esc(source.fecha || 'Fecha no identificada')}</span><span>${esc(pageLabel(card))}</span></div>${source.provenance?`<p class="source-navigation-note"><strong>Procedencia:</strong> ${esc(source.provenance)}</p>`:''}${source.approvalNote?`<p class="source-navigation-note"><strong>Aprobación documental:</strong> ${esc(source.approvalNote)}</p>`:''}${source.derivativeNotice?`<p class="source-navigation-note">${esc(source.derivativeNotice)}</p>`:''}<div class="source-actions no-print">${sourceActions(source,card)}</div><p class="source-navigation-note">Consulte las páginas en el visor para volver a esta ficha. El botón de PDF prepara ${source.derivativeNotice?'la versión de lectura del documento':'el documento original completo'}; después toque Abrir menú para guardar o compartir. En iPhone, elija Guardar en Archivos para seleccionar la carpeta.</p><p class="print-source-url" hidden>${esc(source.enlace || '')}</p></section>`;
+    return `<section class="source-panel" data-cited-pages="${esc(arr(card.pages).join(','))}" aria-label="Documento de respaldo"><p class="eyebrow">Fuente que respalda esta ficha · ${esc(source.id)}</p><h2>${esc(source.titulo)}</h2><div class="source-metadata"><span>${esc(source.codigo || 'Sin código identificado')}</span><span>${esc(source.fecha || 'Fecha no identificada')}</span><span>${esc(pageLabel(card))}</span></div>${source.provenance?`<p class="source-navigation-note"><strong>Procedencia:</strong> ${esc(source.provenance)}</p>`:''}${source.approvalNote?`<p class="source-navigation-note"><strong>Aprobación documental:</strong> ${esc(source.approvalNote)}</p>`:''}${source.derivativeNotice?`<p class="source-navigation-note">${esc(source.derivativeNotice)}</p>`:''}<div class="source-actions no-print">${sourceActions(source,card)}</div><p class="source-navigation-note">Consulte las páginas en el visor para volver a esta ficha. El botón de PDF prepara ${source.derivativeNotice?'la versión de lectura del documento':'el documento original completo'}; después toque Abrir menú para guardar o compartir. En iPhone, elija Guardar en Archivos para seleccionar la carpeta.</p><p class="print-source-url" hidden>${esc(source.enlace || '')}</p></section>`;
   }
   function saveDetailReading() {
     if(!state.currentId || $('#detail-screen').hidden)return;
@@ -1078,6 +1104,7 @@ if (!mountDocumentScreen()) (() => {
     progress();
     try {
       const response=await fetch(url,{signal:controller.signal,cache:'no-cache'});
+      progress(); // La recepción de cabeceras inicia la espera del primer bloque.
       if(!response.ok)throw new Error(`HTTP ${response.status}`);
       let data;
       if(response.body?.getReader) {
@@ -1121,10 +1148,17 @@ if (!mountDocumentScreen()) (() => {
   }
   async function installServiceWorker() {
     if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;
+    const warning=$('#edition-warning');
+    const warn=()=>{
+      const edition='Edición abierta '+VERSION+' ('+UPDATED_LABEL+').';
+      warning.textContent='No se pudo verificar la actualización del catálogo. '+edition+' Vuelva a abrir la aplicación con conexión antes de usar la ficha.';
+      warning.hidden=false;
+    };
     try{
       const hadController=Boolean(navigator.serviceWorker.controller);
       let refreshed=false;
       navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        warning.hidden=true;
         if(!hadController||refreshed)return;
         refreshed=true;
         if(!state.ready||state.lastScreen!=='catalog'||document.querySelector('dialog[open]')||document.activeElement?.id==='search'){
@@ -1135,8 +1169,24 @@ if (!mountDocumentScreen()) (() => {
         saveCatalog(window.scrollY);
         location.reload();
       });
-      await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
-    }catch{ /* La consulta no depende del registro sin conexión. */ }
+      const registration=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
+      const watch=()=>{
+        const worker=registration.installing;
+        if(!worker)return;
+        const inspect=()=>{
+          if(worker.state==='redundant'&&!registration.waiting&&(!registration.installing||registration.installing===worker))warn();
+          if(worker.state==='installed'||worker.state==='activated'){
+            worker.removeEventListener('statechange',inspect);
+            warning.hidden=true;
+          }
+        };
+        worker.addEventListener('statechange',inspect);
+        inspect();
+      };
+      registration.addEventListener('updatefound',watch);
+      watch();
+      window.addEventListener('online',()=>registration.update().catch(warn));
+    }catch{warn();}
   }
   function readingTools(){
     const top=document.createElement('button');

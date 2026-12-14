@@ -1,12 +1,16 @@
 /* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.6.4`;
+const CACHE = `${CACHE_PREFIX}v1.7.0`;
+// build.mjs inyecta las huellas de la edición publicada. Una edición nueva
+// jamás escribe en la caché que todavía usan las pestañas de la anterior.
+const BUILD = null;
+const ACTIVE = BUILD ? CACHE+'-'+BUILD.buildId : CACHE;
 const BASE = new URL('./', self.location.href);
 const SHELL = ['mobile.css','theme.css','theme.js','local-documents.js','source-picker.css','checklist.css','index.html','styles.css','app.js','referral-guide.js','review-content.js','edus-guidance.js','release.js','catalog.js','pwa.js','analytics.js','icon.svg','manifest.webmanifest','viewer.html','viewer.js','viewer.css','print.html','print.js','print.css','document-screen.js','share-card.js','print-session.js','print-session.css','document-pages.js','pdf-actions.js','pdf-actions.css','printable-pdf.js'];
 const ICONS = ['assets/icon-180-v12.png','assets/icon-192-v12.png','assets/icon-512-v12.png'];
-const DATA_PATHS = ['data/topics.json','data/cards.json','data/sources.json','data/config.json'];
+const DATA_PATHS = ['data/topics.json','data/cards.json','data/sources.json','data/config.json','data/release.json','data/downloads.json'];
 const RESOURCES = [...SHELL,...ICONS,...DATA_PATHS];
-const TIMEOUT = 5000;
+const TIMEOUT = 30000;
 const DOCUMENT = /^assets\/(?:documents\/[NR]\d{2}\.pdf|pages\/[NR]\d{2}\/\d+\.webp)$/;
 const keyFor = name => new URL(name,BASE).href;
 // El alojamiento puede normalizar .html a una URL sin extensión. Solo estas
@@ -21,11 +25,23 @@ function resourceName(relative) {
 }
 
 async function openCache() {
-  try { return await caches.open(CACHE); } catch { return null; }
+  try { return await caches.open(ACTIVE); } catch { return null; }
 }
 async function legacyCaches() {
-  try { return (await caches.keys()).filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE); }
+  try { return (await caches.keys()).filter(key=>key.startsWith(CACHE_PREFIX)&&key!==ACTIVE); }
   catch { return []; }
+}
+// Una copia abandonada o una instalación en espera no decide qué se guardó.
+const RECORD='referencias-dripssha-estado', SLOT=keyFor('.edicion-activa');
+async function previousEdition(keys){
+  const marker=await (await caches.open(RECORD)).match(SLOT);
+  if(marker){
+    const key=await marker.text();
+    return keys.includes(key)?key:null;
+  }
+  // Antes de 1.7 la caché solo llevaba el número de versión.
+  return keys.filter(key=>/^v\d+\.\d+\.\d+$/.test(key.slice(CACHE_PREFIX.length)))
+    .sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1);
 }
 async function store(cache,name,response) {
   if(!cache||/\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control')||''))return;
@@ -44,7 +60,26 @@ function expectedType(name,type) {
 /* Safari rechaza una Response redirigida al responder a una navegación.
    Se reconstruye únicamente un recurso permitido, del mismo origen y tipo.
    No se convierte una redirección a inicio de sesión en una página sin conexión. */
-async function safeResponse(response,name) {
+async function sha256(bytes) {
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// El plazo mide inactividad, no la duración total de la transferencia.
+async function readBody(response,progress) {
+  if(!progress||!response.body?.getReader)return response.arrayBuffer();
+  const reader=response.body.getReader(),chunks=[];
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      if(value.byteLength){progress();chunks.push(value);}
+    }
+    return await new Blob(chunks).arrayBuffer();
+  }finally{reader.releaseLock();}
+}
+
+async function safeResponse(response,name,progress) {
   if(!response||response.status!==200||!['basic','default'].includes(response.type))return null;
   if(response.headers.has('WWW-Authenticate'))return null;
   if(response.url){
@@ -55,7 +90,9 @@ async function safeResponse(response,name) {
   }
   const type=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
   if(!expectedType(name,type))return null;
-  const body=await response.arrayBuffer();
+  const body=await readBody(response,progress);
+  if(BUILD&&name!=='index.html'&&name!=='data/config.json'&&
+      await sha256(body)!==BUILD.hashes[name])return null;
   if(name.endsWith('.html')){
     const script=name==='index.html'?'app':name==='viewer.html'?'viewer':'print';
     const html=new TextDecoder().decode(body);
@@ -86,21 +123,23 @@ async function cachedResponse(cache,name) {
   } catch { return null; }
 }
 
-async function networkResponse(name,reload=false) {
+async function fromNetwork(name,reload,validate) {
   const controller=new AbortController();
-  // Instalar ocurre en segundo plano: permitir una red móvil más lenta para
-  // el catálogo completo sin ampliar las esperas de navegación habituales.
-  const timer=setTimeout(()=>controller.abort(),reload?20000:TIMEOUT);
+  let timer;
+  const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),TIMEOUT);};
+  progress();
   try {
     // Pedir la URL canónica evita index.html -> ./; no reutilizar redirect=manual de la navegación.
     const url=name==='index.html'?BASE:new URL(name,BASE);
     const request=new Request(url,{credentials:'same-origin',mode:'same-origin',redirect:'follow',cache:reload?'reload':'no-cache'});
     const response=await fetch(request,{signal:controller.signal});
-    const safe=await safeResponse(response,name);
+    progress();
+    const safe=await validate(response,name,progress);
     if(!safe)throw new Error('Respuesta ajena al recurso esperado');
     return safe;
   } finally { clearTimeout(timer); }
 }
+const networkResponse=(name,reload=false)=>fromNetwork(name,reload,safeResponse);
 
 function unavailable(name,requestURL) {
   const text='No se pudo cargar este contenido. Compruebe la conexión e intente de nuevo.';
@@ -123,11 +162,14 @@ function unavailable(name,requestURL) {
   return new Response(type==='text/plain'?text:`/* ${text} */`,{status:503,headers:{'Content-Type':`${type};charset=utf-8`,'Cache-Control':'no-store'}});
 }
 
-async function serve(name,networkFirst=false,requestURL) {
+async function serve(name,requestURL) {
   const cache=await openCache();
-  if(!networkFirst){const cached=await cachedResponse(cache,name);if(cached)return cached;}
+  // Una consulta usa los archivos de su edición, incluso con red. Solo se
+  // repara una entrada ausente si su contenido coincide con la huella fijada.
+  const cached=await cachedResponse(cache,name);
+  if(cached)return cached;
   try { const response=await networkResponse(name);await store(cache,name,response);return response; }
-  catch { return (networkFirst&&await cachedResponse(cache,name))||unavailable(name,requestURL); }
+  catch { return unavailable(name,requestURL); }
 }
 
 self.addEventListener('install',event=>{
@@ -138,30 +180,69 @@ self.addEventListener('install',event=>{
     const responses=await Promise.all(RESOURCES.map(name=>networkResponse(name,true)));
     const cache=await openCache();
     if(!cache)throw new Error('No se pudo conservar la actualización completa');
-    for(let i=0;i<RESOURCES.length;i++){
-      const response=responses[i];
-      if(/\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control')||''))throw new Error('La actualización no se puede conservar sin conexión');
-      // Aquí no se ocultan errores de cuota/escritura: la versión anterior
-      // debe seguir activa si no cabe el conjunto completo de recursos.
-      await cache.put(keyFor(RESOURCES[i]),response.clone());
+    try{
+      for(let i=0;i<RESOURCES.length;i++){
+        const response=responses[i];
+        if(/\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control')||''))throw new Error('La actualización no se puede conservar sin conexión');
+        await cache.put(keyFor(RESOURCES[i]),response.clone());
+      }
+      if(BUILD){
+        const expected=await (await cache.match(keyFor('data/downloads.json'))).json();
+        const key=await previousEdition(await legacyCaches());
+        if(key)await transferDownloads(key,cache,expected);
+      }
+    }catch(error){
+      // Liberar el espacio de la edición fallida sin tocar la activa.
+      if(BUILD)await caches.delete(ACTIVE).catch(()=>{});
+      throw error;
     }
-    await self.skipWaiting();
+    // No cambiar el controlador en mitad de las lecturas de una pestaña.
+    if(!self.registration?.active)await self.skipWaiting();
   })());
 });
-// 1.6.4 conserva los originales de las versiones 1.6.0 a 1.6.3. Solo se trasladan las
-// descargas voluntarias, nunca los módulos ni el catálogo de la edición anterior.
-async function transferDownloads(key,cache) {
-  if(CACHE!==CACHE_PREFIX+'v1.6.4'||![CACHE_PREFIX+'v1.6.0',CACHE_PREFIX+'v1.6.1',CACHE_PREFIX+'v1.6.2',CACHE_PREFIX+'v1.6.3'].includes(key))return;
+// La clave de reserva nunca es una ruta de lectura. Retirar la fuente en
+// local-documents.js también borra todas sus reservas en assets/pages/<id>/.
+const reserve=name=>keyFor('assets/pages/'+name.split('/')[2].slice(0,3)+'/.pendiente?archivo='+name);
+const documentType=name=>name.endsWith('.pdf')?'application/pdf':'image/webp';
+async function renew(name,hash){
+  const type=documentType(name);
+  return fromNetwork(name,true,async(response,_,progress)=>{
+    if(response.status!==200||response.redirected||response.url!==keyFor(name)||
+      response.headers.get('Content-Type')?.split(';')[0]!==type||
+      /\b(?:no-store|private)\b/i.test(response.headers.get('Cache-Control')||''))return null;
+    const body=await readBody(response,progress);
+    if(await sha256(body)!==hash)return null;
+    return new Response(body,{headers:{'Content-Type':type,'Content-Length':String(body.byteLength),'X-Saved-At':String(Date.now())}});
+  });
+}
+// Solo se trasladan descargas voluntarias de la edición en uso.
+async function transferDownloads(key,cache,expected,selected=null) {
   const prior=await caches.open(key);
   for(const request of await prior.keys()){
     if(!request.url.startsWith(BASE.href))continue;
-    const name=request.url.slice(BASE.href.length);
-    if(!DOCUMENT.test(name))continue;
+    const pending=new URL(request.url).searchParams.get('archivo');
+    const name=pending||request.url.slice(BASE.href.length);
+    if(!DOCUMENT.test(name)||!expected[name])continue;
+    if(pending&&(request.url!==reserve(name)||await prior.match(keyFor(name))))continue;
     const file=await prior.match(request);
     if(file?.status!==200||!(Number(file.headers.get('X-Saved-At'))>0))continue;
     if(/\b(?:no-store|private)\b/i.test(file.headers.get('Cache-Control')||''))continue;
-    const expected=name.endsWith('.pdf')?'application/pdf':'image/webp';
-    if(file.headers.get('Content-Type')===expected)await cache.put(request,file);
+    if(file.headers.get('Content-Type')!==documentType(name))continue;
+    if(selected){
+      selected.add(name);
+      if(await cache.match(keyFor(name)))continue;
+    }
+    if(await sha256(await file.clone().arrayBuffer())===expected[name]){
+      await cache.put(keyFor(name),file);
+      continue;
+    }
+    try{await cache.put(keyFor(name),await renew(name,expected[name]));}
+    catch(error){
+      if(!selected)throw error; // Al instalar, aún se puede mantener la edición anterior.
+      // Se guardó mientras esperábamos el cierre de la última pestaña.
+      // Si ahora no hay red, conservarla aparte hasta validar su reemplazo.
+      await cache.put(reserve(name),file);
+    }
   }
 }
 self.addEventListener('activate',event=>{
@@ -169,7 +250,21 @@ self.addEventListener('activate',event=>{
     const cache=await openCache();
     const complete=cache&&(await Promise.all(RESOURCES.map(name=>cachedResponse(cache,name)))).every(Boolean);
     if(!complete)throw new Error('La actualización está incompleta; se conserva la versión anterior');
-    await Promise.all((await legacyCaches()).map(async key=>{try{await transferDownloads(key,cache);await caches.delete(key);}catch{/* Reintentar la limpieza en la próxima activación. */}}));
+    const previous=await legacyCaches();
+    if(BUILD&&previous.length){
+      // La persona pudo retirar o guardar un documento mientras seguía
+      // usando la pestaña anterior. Respetar su selección al cerrar la app.
+      const selected=new Set();
+      const expected=await (await cache.match(keyFor('data/downloads.json'))).json();
+      const key=await previousEdition(previous);
+      if(key)await transferDownloads(key,cache,expected,selected);
+      for(const request of await cache.keys()){
+        const name=request.url.slice(BASE.href.length);
+        if(DOCUMENT.test(name)&&!selected.has(name))await cache.delete(request);
+      }
+    }
+    if(BUILD)await (await caches.open(RECORD)).put(SLOT,new Response(ACTIVE));
+    await Promise.all(previous.map(async key=>{try{await caches.delete(key);}catch{/* Reintentar la limpieza en la próxima activación. */}}));
     await self.clients.claim();
   })());
 });
@@ -187,6 +282,18 @@ self.addEventListener('fetch',event=>{
         const cache=await openCache();
         const stored=await cache?.match(keyFor(relative));
         if(stored)return stored;
+        if(BUILD&&await cache?.match(reserve(relative))){
+          try{
+            const inventory=await cachedResponse(cache,'data/downloads.json');
+            const hash=(await inventory.json())[relative];
+            const fresh=await renew(relative,hash);
+            if(await cache.match(reserve(relative))){
+              await cache.put(keyFor(relative),fresh.clone());
+              await cache.delete(reserve(relative));
+            }
+            return fresh;
+          }catch{return unavailable(relative,request.url);}
+        }
       } catch {}
       return fetch(request);
     })());
@@ -194,5 +301,5 @@ self.addEventListener('fetch',event=>{
   }
   if(!RESOURCES.includes(name))return;
   if(request.mode==='navigate'&&!name.endsWith('.html'))return;
-  event.respondWith(serve(name,DATA_PATHS.includes(name),url.href));
+  event.respondWith(serve(name,url.href));
 });

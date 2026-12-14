@@ -28,10 +28,25 @@
  }
  async function prepare(){
   const seq=++sequence,button=$('pdf-action-prepare');button.disabled=true;button.textContent='Preparando PDF…';status('Preparando el documento completo. Puede cancelar y volver a la app en cualquier momento.');
-  controller?.abort();controller=new AbortController();const own=controller,timeout=setTimeout(()=>own.abort(),25000);
+  controller?.abort();controller=new AbortController();const own=controller;
+  let timeout;
+  const progress=()=>{clearTimeout(timeout);timeout=setTimeout(()=>own.abort(),25000);};
+  progress();
   try{
    const response=await fetch(dialog.dataset.url,{signal:own.signal,credentials:'same-origin'});if(!response.ok)throw Error('load');
-   const blob=await response.blob();if(await blob.slice(0,5).text()!=='%PDF-')throw Error('format');if(seq!==sequence)return;
+   let blob;
+   if(response.body?.getReader){
+    const reader=response.body.getReader(),chunks=[];
+    try{
+     for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(value.byteLength){progress();chunks.push(value);}
+     }
+    }finally{reader.releaseLock();}
+    blob=new Blob(chunks,{type:'application/pdf'});
+   }else blob=await response.blob();
+   if(await blob.slice(0,5).text()!=='%PDF-')throw Error('format');if(seq!==sequence)return;
    file=new File([blob],dialog.dataset.filename,{type:'application/pdf'});
    if(canShare(file)){$('pdf-action-save').hidden=false;$('pdf-action-help').textContent=apple()?'En el menú de iPhone o iPad, elija Guardar en Archivos para seleccionar la carpeta, o Imprimir si aparece. Puede cerrar este cuadro para volver a la ficha.':'Elija el destino en el menú de su dispositivo. Puede cerrar este cuadro para volver a la ficha.';status('PDF listo. Toque Abrir menú para guardar o compartir y elija qué hacer con el archivo.');}
    else if(!apple()&&!installed()){

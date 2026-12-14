@@ -16,10 +16,41 @@
  const cacheReady=async()=>{
    if (!('caches' in window) || !('serviceWorker' in navigator)) throw Error('Este navegador no permite el guardado sin conexión.');
    const {APP_RELEASE}=await import('./release.js');
-   const key='referencias-dripssha-shell-v'+APP_RELEASE.version;
+   const key='referencias-dripssha-shell-v'+APP_RELEASE.version+(APP_RELEASE.buildId?'-'+APP_RELEASE.buildId:'');
    if(!navigator.serviceWorker.controller||!await caches.has(key))throw Error('Espere a que finalice la instalación de esta versión. Si persiste, vuelva a abrir la aplicación con conexión.');
    return await caches.open(key);
  };
+ async function download(file,hash,image){
+   if(!hash)throw Error('Esta descarga requiere actualizar la aplicación.');
+   const ctrl=new AbortController();
+   let timer;
+   const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),45000);};
+   progress();
+   try{
+     const r=await fetch(path(file),{cache:'no-cache',signal:ctrl.signal});
+     const kind=image?'image/webp':'application/pdf';
+     if(r.status!==200||r.redirected||!r.headers.get('Content-Type')?.toLowerCase().includes(kind)||
+        /\b(?:no-store|private)\b/i.test(r.headers.get('Cache-Control')||''))throw Error('No se recibió el documento solicitado.');
+     let blob;
+     if(r.body?.getReader){
+       const reader=r.body.getReader(),chunks=[];
+       try{
+         for(;;){
+           const {value,done}=await reader.read();
+           if(done)break;
+           if(value.byteLength){progress();chunks.push(value);}
+         }
+       }finally{reader.releaseLock();}
+       blob=new Blob(chunks,{type:kind});
+     }else blob=await r.blob();
+     if(!blob.size||!await fileHeader(blob,image))throw Error('El archivo recibido no corresponde al formato esperado. Intente de nuevo.');
+     const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+     const actual=[...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
+     if(actual!==hash)throw Error('El archivo no coincide con esta edición. Cierre y vuelva a abrir la aplicación con conexión.');
+     const cache=await cacheReady();
+     await cache.put(path(file),new Response(blob,{headers:{'Content-Type':kind,'Content-Length':String(blob.size),'X-Saved-At':String(Date.now())}}));
+   }finally{clearTimeout(timer);}
+ }
  function targets(btn,id) {
    const doc=btn.closest('.source-panel')?.closest('#detail-screen');
    const pages=new Set();
@@ -40,7 +71,7 @@
    const btn=el.querySelector('button'),msg=el.querySelector('small'),remove=el.querySelector('[data-unsave]');
    const key={};checks.set(el,key);
    const stale=()=>!el.isConnected||el.dataset.busy||checks.get(el)!==key;
-   btn.disabled=!navigator.onLine||pending.has(el.dataset.doc);
+   btn.disabled=pending.has(el.dataset.doc);
    try{
      const cache=await cacheReady();
      const saved=await cache.match(path(files[0]));
@@ -52,7 +83,7 @@
      remove.hidden=!saved;
      btn.hidden=!!all;
      btn.textContent=saved?'Guardar páginas citadas':'Guardar para usar sin conexión';
-     msg.textContent=saved?'PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+(pages?(all?' · Incluye las páginas citadas.':' · Faltan páginas del visor. Guárdelas cuando tenga conexión.'):''):(navigator.onLine?'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.':'Este PDF no está guardado. Podrá descargarlo cuando vuelva la conexión.');
+     msg.textContent=saved?'PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+(pages?(all?' · Incluye las páginas citadas.':' · Faltan páginas del visor. Guárdelas cuando tenga conexión.'):''):(navigator.onLine?'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.':'Este PDF no está guardado. Puede intentar descargarlo si dispone de conexión.');
      el.classList.toggle('available',!!saved);
    }catch{
      if(stale())return;
@@ -63,7 +94,6 @@
  }
  async function handle(el,remove){
    const id=el.dataset.doc;
-   if(!remove&&!navigator.onLine){sync(el);return;}
    if(pending.has(id))return;
    const files=targets(el,id),msg=el.querySelector('small');
    el.dataset.busy='1';checks.delete(el);pending.add(id);
@@ -76,19 +106,13 @@
        const saved=await cache.keys();
        await Promise.all(saved.filter(k=>k.url===path(files[0])||k.url.startsWith(path('assets/pages/'+id+'/'))).map(k=>cache.delete(k)));
      }else{
+       const inventory=await cache.match(path('data/downloads.json'));
+       if(!inventory)throw Error('Cierre y vuelva a abrir la aplicación con conexión para actualizar los documentos.');
+       const hashes=await inventory.json();
        for(const [i,f] of files.entries()){
          if(await cache.match(path(f)))continue;
          msg.textContent=i?'Guardando página '+i+' de '+(files.length-1)+'…':'Guardando el documento original…';
-         const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
-         try{
-           const r=await fetch(path(f),{cache:'no-cache',signal:ctrl.signal});
-           const kind=i?'image/webp':'application/pdf';
-           if(r.status!==200||r.redirected||!r.headers.get('Content-Type')?.toLowerCase().includes(kind))throw Error('No se recibió el documento solicitado.');
-           const blob=await r.blob();
-           if(!blob.size||!await fileHeader(blob,i>0))throw Error('El archivo recibido no corresponde al formato esperado. Intente de nuevo.');
-           const current=await cacheReady();
-           await current.put(path(f),new Response(blob,{headers:{'Content-Type':kind,'Content-Length':String(blob.size),'X-Saved-At':String(Date.now())}}));
-         }finally{clearTimeout(timer)}
+         await download(f,hashes[f],i>0);
        }
      }
    }catch(err){

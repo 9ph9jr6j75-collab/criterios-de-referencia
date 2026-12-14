@@ -1,6 +1,24 @@
 /* Medición exclusiva de esta app. Nunca se envían búsquedas libres ni datos de pacientes. */
 (() => {
  'use strict';
+function optionalStats(){
+ const key='criterios-referencia:sin-estadisticas';
+ const button=document.getElementById?.('stats-switch');
+ const feedback=document.getElementById?.('stats-feedback');
+ let disabled=false;
+ try{disabled=window.localStorage?.getItem(key)==='1';}catch{}
+ if(button){
+  button.textContent=disabled?'Permitir estadísticas':'Desactivar estadísticas';
+  button.addEventListener('click',()=>{
+   try{
+    window.localStorage.setItem(key,disabled?'0':'1');
+    location.reload();
+   }catch{if(feedback)feedback.textContent='No se pudo guardar la preferencia. Revise los permisos de almacenamiento del navegador.';}
+  });
+ }
+ return !disabled;
+}
+ if(!optionalStats())return;
  const allowed=new Set(['reference_open','source_page','source_open','source_download','reference_print','reference_template_copy','review_copy','favorite_change','catalog_search','reference_share','installation_help']);
  const modes=new Set(['pages','download','summary','full','all','favorites','recent']);
  const actions=new Set(['add','remove']);
@@ -144,7 +162,23 @@
    entry&&typeof entry.host==='string'&&entry.host===location.hostname&&typeof entry.pathPrefix==='string'&&
    /^\/(?:[a-zA-Z0-9_\-/]*\/)?$/.test(entry.pathPrefix)&&location.pathname.startsWith(entry.pathPrefix));
   if(!site)return;
-  const [release,cardList,sourceList,definitions]=await Promise.all([json('data/release.json'),json('data/cards.json'),json('data/sources.json'),json('data/topics.json').catch(()=>null)]);
+  let release,cardList,sourceList,definitions;
+  if(document.querySelector?.('#catalog-screen') && !['source','print'].includes(new URL(location.href).searchParams.get('screen'))){
+   // El catálogo ya está en curso. No volver a solicitar las mismas fichas.
+   const shared=window.referenceCatalogData||await new Promise((resolve,reject)=>{
+    const ready=()=>resolve(window.referenceCatalogData);
+    if(controller.signal.aborted){reject(Error('timeout'));return;}
+    window.addEventListener('reference-catalog-ready',ready,{once:true});
+    controller.signal.addEventListener('abort',()=>{
+     window.removeEventListener('reference-catalog-ready',ready);
+     reject(Error('timeout'));
+    },{once:true});
+   });
+   ({release,cards:cardList,sources:sourceList,topics:definitions}=shared);
+  }else{
+   // El visor independiente no carga el catálogo de la pantalla principal.
+   [release,cardList,sourceList,definitions]=await Promise.all([json('data/release.json'),json('data/cards.json'),json('data/sources.json'),json('data/topics.json').catch(()=>null)]);
+  }
   if(!/^\d+\.\d+\.\d+(?:[.-][a-zA-Z0-9]+)*$/.test(release?.appVersion||'')||!Array.isArray(cardList)||!Array.isArray(sourceList))return;
   version=release.appVersion;
   cards=new Map(cardList.filter(card=>card?.catalogStatus!=='withheld'&&typeof card?.id==='string').map(card=>[card.id,card]));

@@ -1,10 +1,10 @@
 {
   "name": "criterios-de-referencia",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/check.mjs"
+    "test": "node scripts/verify-all.mjs"
   }
 }

@@ -6,7 +6,7 @@
   const system = window.matchMedia('(prefers-color-scheme: dark)');
   const storageKey = 'dripssha:apariencia:' + new URL('./', document.baseURI).pathname;
   const modes = [
-    ['auto', 'Automático', 'Sigue la apariencia del dispositivo.', '<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10.5 18.5h3"/>'],
+    ['auto', 'Automático', 'Sigue la apariencia del dispositivo.', '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/>'],
     ['light', 'Día', 'Fondo claro y texto oscuro.', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'],
     ['dark', 'Oscuro', 'Fondo oscuro y texto claro.', '<path d="M21.2 13.7A9.3 9.3 0 0 1 10.3 2.8a9.3 9.3 0 1 0 10.9 10.9Z"/>']
   ];
@@ -14,7 +14,6 @@
   const tint = document.querySelector('meta[name="theme-color"]');
   const regularTint = tint?.content;
   const svg = path => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
-  const autoIcon = '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/>';
   let mode, size, toggle, dialog, saved = true;
   function restore() {
     let data;
@@ -32,15 +31,17 @@
     if (tint) tint.content = isDark ? '#0e2030' : regularTint;
     if (!toggle || !dialog) return;
     const [,title,,icon] = modes.find(([key]) => key === mode);
-    toggle.innerHTML = svg(mode === 'auto' ? autoIcon : icon) + '<span>Apariencia</span>';
-    toggle.title = 'Apariencia · ' + title;
+    toggle.innerHTML = svg(icon) + '<span>Apariencia</span>';
+    const sizeLabel = sizes.find(([key]) => key === size)[1];
+    toggle.title = 'Apariencia · ' + title + ' · Letra ' + sizeLabel.toLowerCase();
+    toggle.setAttribute('aria-description', 'Tamaño de letra ' + sizeLabel.toLowerCase());
     toggle.setAttribute('aria-label', 'Apariencia, modo ' + title.toLowerCase());
     for (const input of dialog.querySelectorAll('input')) {
       input.checked = input.value === (input.name === 'theme-mode' ? mode : size);
       input.parentElement.classList.toggle('is-active', input.checked);
     }
     dialog.querySelector('.appearance-hint').textContent = saved
-      ? 'La selección se guarda en este navegador.'
+      ? 'Se guarda en este navegador.'
       : 'El navegador solo permite aplicar los cambios en esta sesión.';
   }
   restore();
@@ -73,9 +74,9 @@
         '<label class="appearance-mode">'+svg(icon)+'<span><b>'+label+'</b><small>'+desc+'</small></span>'+
         '<input type="radio" name="theme-mode" value="'+key+'" aria-label="'+label+'"></label>'
       ).join('')+'</fieldset>'+
-      '<fieldset class="appearance-sizes"><legend>Letra en fichas y resultados</legend><div>'+
+      '<fieldset class="appearance-sizes"><legend>Tamaño de letra</legend><div>'+
       sizes.map(([key,label]) => '<label><input type="radio" name="theme-size" value="'+key+'"><span>'+label+'</span></label>').join('')+
-      '</div><p class="appearance-sample" aria-hidden="true">Ejemplo de lectura</p></fieldset>'+
+      '</div><p class="appearance-sample" aria-hidden="true">Así se ve la letra</p></fieldset>'+
       '<button class="appearance-close" type="button">Listo</button></div>';
     document.body.append(dialog);
     const close = () => {
@@ -86,7 +87,8 @@
     toggle.addEventListener('click', () => {
       if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open','');
       document.body.classList.add('appearance-open');
-      dialog.querySelector('input:checked')?.focus({preventScroll:true});
+      dialog.scrollTop = 0;
+      dialog.querySelector('input:checked')?.focus();
     });
     dialog.addEventListener('change', event => {
       const input = event.target;

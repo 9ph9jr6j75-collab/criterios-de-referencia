@@ -42,3 +42,15 @@
  #reference-print-content .document-footer{margin-top:20px;border-top:1px solid #cfdde8;padding-top:10px;font-size:7.5pt;color:#466175}
  #reference-print-content a{color:inherit;text-decoration:none;overflow-wrap:anywhere}
 }
+
+/* La copia de consulta utiliza tinta negra y conserva juntos los datos de procedencia. */
+@media print {
+ #reference-print-content, #reference-print-content * { color:#000!important;background:#fff!important;border-color:#aaa!important;box-shadow:none!important;text-shadow:none!important;overflow-wrap:anywhere; }
+ #reference-print-content :is(.document-heading,.document-footer,.source-url,dt,dd,.checklist-note) { break-inside:avoid; }
+ #reference-print-content :is(h1,h2,h3,h4,.document-heading,.requirement-list,dt) { break-after:avoid; }
+ #reference-print-content :is(p,pre,li) { orphans:3;widows:3; }
+ #reference-print-content .metadata { font-size:9pt;grid-template-columns:32mm minmax(0,1fr); }
+ #reference-print-content .source-url,#reference-print-content .document-footer { font-size:8.5pt;line-height:1.35; }
+ #reference-print-content .document-footer p { margin:4pt 0; }
+ #reference-print-content .document-footer { margin-top:10pt;padding-top:4pt; }
+}

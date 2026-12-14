@@ -10,7 +10,7 @@
     --ap-muted:#526a7a;
     --ap-control:#086999;
     --ap-on:#fff;
-    --ap-sample:16px;
+    --ap-sample:1rem;
   }
   html[data-theme=dark] {
     color-scheme:dark;
@@ -96,23 +96,85 @@
   .appearance-sizes>div{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
   .appearance-sizes label{position:relative;justify-content:center;font-size:14px;font-weight:600}
   .appearance-sizes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
-  .appearance-dialog label:focus-within,.appearance-close:focus-visible,.appearance-toggle:focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
-  .appearance-dialog .appearance-mode input:focus{outline:none}
+  .appearance-dialog label:has(:focus-visible),.appearance-close:focus-visible,.appearance-toggle:focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
+  @supports selector(:has(*)){.appearance-dialog .appearance-mode input:focus{outline:none}}
   .appearance-sample{margin:8px 0 0;color:var(--ap-muted);text-align:center;font-size:var(--ap-sample)}
   .appearance-close{cursor:pointer;font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     min-height:46px;width:100%;border:0;border-radius:10px;background:var(--ap-control);color:var(--ap-on)}
   @media(max-width:380px){.appearance-body{padding:17px}.appearance-mode{padding:11px;gap:10px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body *,body *::before,body *::after{transition-duration:0s!important;animation-duration:.001s!important;animation-iteration-count:1!important}}
-  html[data-reading=large]{--ap-sample:18px;--ap-minor:15px;--ap-title:21px}
-  html[data-reading=larger]{--ap-sample:21px;--ap-minor:17px;--ap-title:23px}
-  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-text,.guide-note,.guide-original,.guide-route-option,.full-source-text,.card-excerpt,.result-card h3,.ficha-card h3,.card-description,.card-open,.open-card,.detail-body p,.detail-body li,.reading-field .source-paragraph,.reading-table-cell,.reading-equation,.source-metadata dd,.quick-population,.quick-meta strong,.definition-list dd,.reference-content,.content-list,.source-choice-document,.code-entry h3,.code-entry p,.source-panel p,.edus-guidance-body,.documentary-text pre,.review-supplement li,.source-paragraph,.source-metadata-intro,.priority-panel p,.success-criterion p,.topic-intro p,.card-main h3){
-    font-size:var(--ap-sample)!important;line-height:1.56!important;overflow-wrap:anywhere;-webkit-line-clamp:unset;max-height:none;
+  /* Escalas independientes. El texto de lectura gana más espacio que la navegación. */
+  html[data-reading=large]{
+    --ap-sample:1.15rem;--ap-result:1rem;--ap-title:1.3125rem;--ap-minor:.875rem;
+    --ap-note:.8125rem;--ap-action:.875rem;--ap-control-size:1.05rem;--ap-subtitle:1.125rem;
   }
-  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-group-title,.reading-field-heading,.quick-block h4,.source-panel h3,.source-choice strong,.checklist-header h2,.card-main h3,.ficha-card h3,.detail-body .detail-section h3){
-    font-size:var(--ap-title)!important;line-height:1.4!important;overflow-wrap:anywhere;
+  html[data-reading=larger]{
+    --ap-sample:1.3rem;--ap-result:1.125rem;--ap-title:1.4375rem;--ap-minor:1rem;
+    --ap-note:.875rem;--ap-action:.9375rem;--ap-control-size:1.1rem;--ap-subtitle:1.25rem;
   }
-  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice-label,.source-choice span,.checklist-footnote,.requirements-included,.card-specialty,.detail-specialty,.topic-source-summary,.detail-body small,.detail-body .small-text,.source-meta,.code-role,.detail-code-entry,.detail-body .feedback-inline,.source-metadata dt,.reading-table-context,.review-page-links,.guide-related,.checklist-general-link,.topic-label){
-    font-size:var(--ap-minor)!important;line-height:1.48!important;overflow-wrap:anywhere;
+  .appearance-dialog .appearance-sizes label {font-size:.875rem;line-height:1.35}
+  .appearance-dialog .appearance-sample {line-height:1.45;margin-top:12px;min-height:1.9rem}
+  .appearance-dialog .appearance-mode>span {min-width:0}
+  .appearance-dialog .appearance-mode b {font-size:.9375rem}
+  .appearance-dialog .appearance-mode small {font-size:.8125rem}
+  .appearance-dialog .appearance-hint {font-size:.875rem}
+  .appearance-dialog legend {font-size:.9375rem}
+  .appearance-dialog .appearance-sizes>div {grid-template-columns:repeat(auto-fit,minmax(min(100%,4.65rem),1fr))}
+  .appearance-dialog {overflow-wrap:anywhere}
+  .appearance-dialog .appearance-close {font-size:1rem}
+  .appearance-dialog .appearance-body :is(input,button){scroll-margin-block:12px}
+  @media(max-height:665px){
+    .appearance-dialog[open]{max-height:calc(100dvh - 24px)}
+    .appearance-body{padding:14px}
+    .appearance-dialog fieldset{margin-bottom:10px}
+    .appearance-hint{margin-block:4px 12px}
+    .appearance-dialog .appearance-mode{padding:8px 10px}
+    .appearance-dialog .appearance-sample{margin:6px 0}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .appearance-dialog[open]{animation:ap-open .16s ease-out}
+    .appearance-dialog[open]::backdrop{animation:ap-shade .16s ease-out}
+    @keyframes ap-open{from{opacity:0;transform:translateY(4px)}}
+    @keyframes ap-shade{from{opacity:0}}
+    :is(html,body,.appearance-dialog,.appearance-dialog label,.appearance-toggle,.appearance-close,.sidebar,.mobile-nav,.app-header,.search-panel,.catalog-toolbar){
+      transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+    }
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.appearance-toggle,.appearance-hint,.appearance-mode small){
+    font-size:var(--ap-action);
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.appearance-close,.appearance-mode b,.appearance-dialog legend,input[type=search]){
+    font-size:var(--ap-control-size)
+  }
+  html[data-reading] :is(.card-main h3,.ficha-card h3,.card-excerpt,.ficha-card>p){
+    -webkit-line-clamp:unset;max-height:none;overflow:visible;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.card-main h3,.ficha-card h3,.code-entry h3,.checklist-header h2,.detail-body .detail-section h3){
+    font-size:var(--ap-title)!important;line-height:1.35;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.card-excerpt,.ficha-card>p,.code-entry>p,.catalog-hero p,.intro-copy,.info-page-heading p,.info-panel p,.source-card p,.guide-card p,.edition-card p,.install-intro,.install-browser-note p,.install-tip){
+    font-size:var(--ap-result);line-height:1.56;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.install-steps li,.documentary-text pre,.full-source-text,.checklist-text,.guide-note,.guide-original,.guide-route-option,.reference-content,.content-list>li,.review-supplement li,.priority-panel p,.edus-guidance-body){
+    font-size:var(--ap-sample);line-height:1.56;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice-label,.checklist-footnote,.requirements-included,.card-specialty,.detail-specialty,.topic-source-summary,.detail-body small,.detail-body .small-text,.source-meta,.code-role,.detail-code-entry,.detail-body .feedback-inline,.source-metadata dt,.reading-table-context,.review-page-links,.guide-related,.checklist-general-link,.topic-label,.source-navigation-note,.app-release-info,.app-updated,.active-filter){
+    font-size:var(--ap-minor)!important;line-height:1.48;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.btn,.button,.text-button,.text-link,.source-link,.install-device-tabs button,.footer-links a,.footer-links button,.search-examples button,.install-help-link,.open-card,.detail-actions .btn,.back-link,.code-association-list summary,.source-card summary,.utility-links .utility-link,.utility-nav a){
+    font-size:var(--ap-action);line-height:1.4;
+  }
+  html[data-reading] :is(.install-device-tabs button,.detail-actions .btn,.source-card a,.button){overflow-wrap:anywhere}
+  html[data-reading] :is(.card-main,.card-footer,.card-badges,.source-card,.reading-switch button,.result-card,.ficha-card){min-width:0}
+  @media(max-width:450px){
+    .install-dialog .install-device-tabs,#install-modal .install-device-tabs{
+      grid-template-columns:auto auto minmax(max-content,1.35fr);gap:3px;padding:4px
+    }
+    .install-dialog .install-device-tabs button,#install-modal .install-device-tabs button{min-width:0;padding-inline:5px}
+  }
+  @media(max-width:365px){
+    .install-dialog .install-device-tabs,#install-modal .install-device-tabs{display:flex;flex-wrap:wrap}
+    .install-dialog .install-device-tabs button,#install-modal .install-device-tabs button{flex:1 0 max-content}
   }
   html[data-theme=dark] :focus-visible {outline-color:#91dcff!important}
   html[data-theme=dark] ::selection {background:#b8e5ff;color:#082c43}
@@ -124,7 +186,6 @@
   html[data-theme=dark] a:hover {color:#cdf0ff}
   html[data-theme=dark] :is(.toast,.skip-link){background:#caebff;color:#0e344b}
   html[data-theme=dark] :is(.toast,.skip-link) a{color:#0e344b}
-  html[data-theme=dark] :is(.appearance-toggle,.appearance-close,.appearance-dialog label){transition:none}
 }
 @media print {
   .appearance-toggle,.appearance-dialog,.appearance-dialog[open]{display:none!important}
@@ -184,4 +245,64 @@
   }
   html[data-theme=light] .single-reading .checklist-item:has(input:checked) .checklist-text{color:#395c6b}
   html[data-theme=light] :is(input,textarea)::placeholder{color:#536c80;opacity:1}
+}
+
+@media screen {
+  html[data-theme=light] :is(#result-count,.footer-credit small,.info-page-heading>.eyebrow,.info-page-heading>p){color:#435d72}
+  html[data-reading] :is(.source-card .source-metadata span,.source-card h2,.source-panel h3){overflow-wrap:anywhere}
+  .catalog-screen .catalog-tabs button>span{opacity:1}
+  html[data-theme=dark] .catalog-tabs button>span{background:var(--ap-paper);color:var(--ap-ink)}
+  html:is([data-reading=large],[data-reading=larger]) :is(.catalog-screen #result-count,.info-panel>p,.guide-card p,.source-card p){font-size:var(--ap-action)}
+  html[data-reading=larger] .checklist-header h2{font-size:1.5625rem!important}
+  @media(min-width:761px){
+    html[data-reading=large] .checklist-header h2{font-size:1.5rem!important}
+  }
+  .catalog-screen .card-footer span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+  .catalog-screen .card-footer .open-card{white-space:nowrap;min-height:36px}
+  .catalog-tabs{max-width:100%;align-items:stretch}
+  .catalog-tabs button{justify-content:center}
+  .source-preference #source-preference{flex:1 1 13em;max-width:18rem}
+  .source-choice.source-pick>span.source-choice-action{max-width:none;word-break:normal;overflow-wrap:normal}
+  .source-choice.source-pick>span.pick-meta{overflow-wrap:anywhere}
+  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice.source-pick>strong,.checklist-group-title,.source-panel h3,.topic-intro h2,.guide-card h2,.source-card h2,.edus-guidance h3){
+    font-size:var(--ap-subtitle);line-height:1.4
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice.source-pick .pick-meta,.source-choice.source-pick .source-choice-action,.source-metadata span,.button-subtle,.filter-control label,#search-help,#filter-toggle,.catalog-tabs button,.review-controls button,.checklist-tag,.checklist-reset button,.utility-nav .install-entry,.catalog-note p,.app-footer .footer-credit small,.edus-guidance-scope,.edus-guidance-sources summary,.source-preference label,#preference-help,.source-actions .button){
+    font-size:var(--ap-action);line-height:1.45;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.result-card .card-footer,.source-card-id,.card-badges .badge,.checklist-header .checklist-eyebrow,.info-panel .eyebrow,.documentary-text h4,.source-panel .eyebrow){
+    font-size:var(--ap-note);line-height:1.45
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.progress-caption,.search-panel .search-label,.topic-sources .topic-intro p,.document-switcher p,.document-switcher select,.topic-sources summary,.comparison-column,.active-document-label,.source-coverage,.progress-caption span,.checklist-header p,.source-panel p,.checklist-actions .button,select){
+    font-size:var(--ap-control-size);line-height:1.5
+  }
+  html:is([data-reading=large],[data-reading=larger]) #detail-title,html:is([data-reading=large],[data-reading=larger]) :is(.info-page-heading h1,.intro-line h1){
+    font-size:calc(1.1rem + var(--ap-control-size));overflow-wrap:anywhere
+  }
+  @media(max-width:760px){
+    html:is([data-reading=large],[data-reading=larger]) :is(#detail-title,.info-page-heading h1){font-size:calc(.75rem + var(--ap-control-size))}
+    html:is([data-reading=large],[data-reading=larger]) .catalog-screen .intro-line h1{font-size:calc(.35rem + var(--ap-control-size))}
+  }
+  @media(max-width:600px){
+    .source-preference #source-preference{max-width:100%;flex-basis:12.5em}
+    .source-options .source-choice.source-pick{grid-template-columns:minmax(0,1fr);gap:5px}
+    .source-choice.source-pick>span.source-choice-action{grid-column:1;grid-row:auto;flex-direction:row;justify-self:start;padding:5px 8px;gap:6px}
+    .app-header .utility-nav{gap:4px 10px}
+    .catalog-tabs{width:100%;justify-content:space-between;gap:4px}
+    .catalog-tabs button{padding-inline:4px;gap:4px}
+    .catalog-tabs button[aria-selected=true]{padding-inline:8px}
+    .catalog-tabs button span{font-size:.6875rem}
+  }
+  @media(max-width:380px){
+    .app-header .utility-nav{gap:2px 5px}
+    .app-header .utility-nav .install-entry{padding:6px}
+    html:is([data-reading=large],[data-reading=larger]) .app-header .utility-nav :is(a,.install-entry){font-size:.8125rem}
+    .catalog-tabs button{flex-wrap:wrap;padding:6px 2px}
+    .catalog-tabs button[aria-selected=true]{padding-inline:4px}
+    html:is([data-reading=large],[data-reading=larger]) .catalog-tabs button[id]{font-size:.8125rem}
+  }
+}
+@media screen {
+  .app-header .app-updated time{white-space:nowrap}
+  .app-header .app-updated{text-wrap:balance}
 }

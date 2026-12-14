@@ -10,7 +10,7 @@ const [app,cards,sources,definitions]=await Promise.all([
 ]);
 const originalData=JSON.stringify({cards,sources,definitions});
 const topicIndex=createTopicIndex(cards,definitions.groups),sourceMap=new Map(sources.map(source=>[source.id,source]));
-const names=['populateFilters','syncControls','syncSortOptions','buildIndex','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog','removeFilter','resetFilters','attachEvents'];
+const names=['syncTabs','setMode','populateFilters','syncControls','syncSortOptions','buildIndex','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog','removeFilter','resetFilters','attachEvents'];
 const code=names.map(name=>{
   const start=app.indexOf(`  function ${name}(`);assert(start>=0,name);
   const next=app.slice(start+1).search(/\n  (?:async )?function /);
@@ -36,13 +36,15 @@ function boot(options={}){
     return nodes.get(selector);
   };
   const state={cards,sources,sourceMap,topicIndex,topics:topicIndex.topics,index:new Map(),favorites:new Set(),recent:[],query:'',specialty:'',scope:'',priority:'',source:'',mode:'all',sort:'name',ready:true,visible:32,filtersOpen:true,...options};
-  const context={state,$:node,$$:()=>[],norm,esc,arr,textOf,isReturnCard,isCatalogCard,isGeneralCard,groupResults,orderCatalogTopics,specialtyGeneralRequirements,showSpecialtyGeneralAccess,includeGeneralSearchResult,generalRequirementsCoverage,
+  const tabs=['all','favorites','recent'].map(mode=>Object.assign(node('#tab-'+mode),
+    {id:'tab-'+mode,dataset:{listMode:mode},focus(){this.focused=true;}}));
+  const context={state,$:node,$$:selector=>selector==='[data-list-mode]'?tabs:[],norm,esc,arr,textOf,isReturnCard,isCatalogCard,isGeneralCard,groupResults,orderCatalogTopics,specialtyGeneralRequirements,showSpecialtyGeneralAccess,includeGeneralSearchResult,generalRequirementsCoverage,
     sourceFor:card=>sourceMap.get(card.sourceId)||{id:card.sourceId,titulo:'Fuente documental'},
     scopeType:card=>/^N\d/.test(card.sourceId||'')||/nacional/i.test(sourceMap.get(card.sourceId)?.alcance||card.scope||'')?'national':sourceMap.get(card.sourceId)?.documentStatus==='unverified'||/por documentar/i.test(card.scope||sourceMap.get(card.sourceId)?.alcance||'')?'unverified':'regional',
     statusBadge:source=>`<span>${esc(source.id)}</span>`,icon:()=>'',shortText:(value,max=160)=>String(value||'').length>max?String(value).slice(0,max-1)+'…':String(value||''),pageLabel:card=>'Pág. '+arr(card.pages).join(', '),PAGE_SIZE:32,
     updateFavoriteCounts(){node('#favorite-count').textContent=uniqueTopicCount(state.favorites,topicIndex)||'';},
     saveCatalog:()=>saved.push({specialty:state.specialty,source:state.source,priority:state.priority,query:state.query,scope:state.scope}),
-    updateNetwork(){},setMode(){},toggleFavorite(){},copyText(){},saveDetailReading(){},handleRoute(){},
+    updateNetwork(){},toggleFavorite(){},copyText(){},saveDetailReading(){},handleRoute(){},
     window:{addEventListener(){}},document:{addEventListener(type,callback){documentEvents.set(type,callback);}},
     localStorage:{},sessionStorage:{},safeRead(){return [];},safeWrite(){},STORE:'test',REPORT_EMAIL:'test@example.invalid'
   };
@@ -52,6 +54,19 @@ function boot(options={}){
   return {state,context,node,saved,change(selector,value){const control=node(selector);control.value=value;control.listeners.get('change')({target:control});}};
 }
 
+const keyboard=boot();
+for(const [from,key,to] of [['all','ArrowRight','favorites'],['favorites','End','recent'],['recent','ArrowRight','all'],['all','ArrowLeft','recent'],['recent','Home','all']]){
+  const tab=keyboard.node('#tab-'+from);
+  assert.equal(tab.tabIndex,0);
+  let prevented=false;
+  tab.listeners.get('keydown')({key,preventDefault(){prevented=true;}});
+  assert(prevented);
+  assert.equal(tab.tabIndex,-1);
+  assert.equal(keyboard.state.mode,to);
+  assert(keyboard.node('#tab-'+to).focused);
+  assert.equal(keyboard.node('#tab-'+to).attributes.get('aria-selected'),'true');
+  assert.equal(keyboard.node('#catalog-panel').attributes.get('aria-labelledby'),'tab-'+to);
+}
 const baseline=boot();
 assert.equal(baseline.state.filtered.length,567,'Conservar el catálogo visible actual.');
 assert(!baseline.node('#scope-filter').innerHTML.includes('unverified'),'No ofrecer un alcance sin fichas.');

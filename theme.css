@@ -258,7 +258,7 @@
     html[data-reading=large] .checklist-header h2{font-size:1.5rem!important}
   }
   .catalog-screen .card-footer span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
-  .catalog-screen .card-footer .open-card{white-space:nowrap;min-height:36px}
+  .catalog-screen .card-footer .open-card{white-space:nowrap;min-height:44px}
   .catalog-tabs{max-width:100%;align-items:stretch}
   .catalog-tabs button{justify-content:center}
   .source-preference #source-preference{flex:1 1 13em;max-width:18rem}
@@ -291,7 +291,7 @@
     .catalog-tabs{width:100%;justify-content:space-between;gap:4px}
     .catalog-tabs button{padding-inline:4px;gap:4px}
     .catalog-tabs button[aria-selected=true]{padding-inline:8px}
-    .catalog-tabs button span{font-size:.6875rem}
+    .catalog-tabs button span{font-size:.75rem}
   }
   @media(max-width:380px){
     .app-header .utility-nav{gap:2px 5px}
@@ -306,3 +306,21 @@
   .app-header .app-updated time{white-space:nowrap}
   .app-header .app-updated{text-wrap:balance}
 }
+
+@media screen {
+ html[data-theme=light] :is(.catalog-screen .intro-copy,.intro-seal span,.search-field kbd){color:#405c71}
+ .app-header .brand-words small,.app-header .utility-nav :is(a,.install-entry),.app-header .nav-count,
+ .catalog-screen :is(.intro-seal span,.catalog-tabs button span,.card-specialty,.card-badges .badge,.card-footer),
+ .app-footer>div.footer-credit:first-child strong,.app-footer .footer-links #app-version,#search-help{
+   font-size:var(--ap-note,.75rem);line-height:1.45
+ }
+ .app-footer .footer-links :is(a,button),.catalog-screen .catalog-tabs button,
+ .catalog-screen #filter-toggle,.app-header .utility-nav :is(a,button),.skip-link{min-height:44px;min-width:44px}
+ .catalog-screen #filter-toggle{flex:none}
+ #catalog-panel:focus-visible{outline:3px solid var(--ap-control);outline-offset:4px}
+}
+
+.stats-choice {font-size: .94rem; line-height: 1.5; text-align: left; max-width: 40rem; color: inherit; overflow-wrap: anywhere;}
+.stats-choice summary {min-height: 44px; padding: 10px 0; font-weight: 650; cursor: pointer;}
+.stats-choice p {margin: .5rem 0;}
+#stats-switch {min-height: 44px; color: inherit; background: transparent; border: 1px solid currentColor; padding: .45rem .8rem; border-radius: .6rem;}

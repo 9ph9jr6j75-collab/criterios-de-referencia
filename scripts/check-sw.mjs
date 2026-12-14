@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
+import {createTopicIndex} from '../catalog.js';
 
 const source=await fs.readFile(new URL('../sw.js',import.meta.url),'utf8');
 const BASE='https://criterios.example/app/';
@@ -30,9 +32,10 @@ class MemoryCache {
   async match(key){return this.entries.get(String(key))?.clone();}
   async put(key,value){this.entries.set(String(key),value.clone());this.puts.push(String(key));}
   async delete(key){return this.entries.delete(String(key));}
+  async keys(){return [...this.entries.keys()].map(url=>({url,toString:()=>url}));}
 }
 
-function harness({fetcher=async()=>{throw new Error('Sin red');},fastTimeout=false,cacheUnavailable=false}={}){
+function harness({fetcher=async()=>{throw new Error('Sin red');},fastTimeout=false,cacheUnavailable=false,worker=source}={}){
   const listeners=new Map(),cacheMap=new Map(),requests=[];
   let claimed=0,skipped=0;
   const caches={
@@ -41,12 +44,12 @@ function harness({fetcher=async()=>{throw new Error('Sin red');},fastTimeout=fal
     async delete(key){return cacheMap.delete(key);}
   };
   const context={
-    URL,Request,Response,Headers,TextDecoder,AbortController,caches,
+    URL,Request,Response,Headers,TextDecoder,AbortController,caches,Blob,crypto,
     setTimeout:fastTimeout?(fn=>setTimeout(fn,0)):setTimeout,clearTimeout,
     self:{location:{href:address('sw.js')},addEventListener:(name,fn)=>listeners.set(name,fn),skipWaiting:async()=>{skipped++;},clients:{claim:async()=>{claimed++;}}},
     fetch:async(request,options)=>{requests.push({request,options});return fetcher(request,options);}
   };
-  vm.runInNewContext(source,context,{filename:'sw.js'});
+  vm.runInNewContext(worker,context,{filename:'sw.js'});
   return {
     caches,cacheMap,requests,get claimed(){return claimed;},get skipped(){return skipped;},
     async lifecycle(name){let pending;listeners.get(name)({waitUntil:value=>{pending=value;}});await pending;},
@@ -96,7 +99,7 @@ await check('La precarga guarda inicio, visor, impresión e iconos con tipos cor
     const stored=await cache.match(address(name));
     assert(stored,name);assert.equal(stored.redirected,false,name);assert.equal(stored.url,'',name);
   }
-  assert.equal(cache.entries.size,39);
+  assert.equal(cache.entries.size,41);
   assert(app.requests.every(({request})=>request.cache==='reload'));
 });
 
@@ -132,7 +135,7 @@ await check('Faltar un módulo nuevo aborta la actualización completa y deja in
  }
 });
 
-await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 39 recursos',async()=>{
+await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 41 recursos',async()=>{
   const app=harness({fetcher:async request=>{
     const name=new URL(request.url).pathname.slice(new URL(BASE).pathname.length)||'index.html';
     const type=name.endsWith('.html')?'text/html':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'application/json';
@@ -140,7 +143,7 @@ await check('Una instalación íntegra activa y reclama clientes solo después d
   }});
   await app.caches.open(LEGACY);await app.caches.open('otra-app');
   await app.lifecycle('install');assert.equal(app.skipped,1);assert.equal(app.claimed,0);assert.equal(app.cacheMap.has(LEGACY),true);
-  assert.equal((await app.caches.open(CURRENT)).entries.size,39);
+  assert.equal((await app.caches.open(CURRENT)).entries.size,41);
   await app.lifecycle('activate');assert.equal(app.claimed,1);assert.equal(app.cacheMap.has(LEGACY),false);assert.equal(app.cacheMap.has('otra-app'),true);
 });
 
@@ -299,7 +302,6 @@ await check('La falta de almacenamiento o Cache-Control privado no bloquea ni gu
   assert.equal(await (await privateApp.caches.open(CURRENT)).match(address('index.html')),undefined);
 });
 
-console.log(JSON.stringify({ok:true,checks,cache:CURRENT}));
 
 await check('Solo una descarga voluntaria permite consultar el PDF y la página guardada sin red',async()=>{
  const app=harness(),cache=await app.caches.open(CURRENT);
@@ -309,3 +311,180 @@ await check('Solo una descarga voluntaria permite consultar el PDF y la página 
  }
  assert.equal(app.requests.length,0);
 });
+
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const json={headers:{'Content-Type':'application/json'}};
+const mode={mode:'cors'};
+const item={id:'f-001',specialty:'Ejemplo'};
+const topic={id:'T-001',cardIds:[item.id],specialty:'Ejemplo',direction:'I-II'};
+const cardsFile='data/cards.json',topicsFile='data/topics.json';
+await check('Una red intermitente no puede reemplazar un solo componente del catálogo en uso',async()=>{
+  let online=true;
+  const app=harness({fetcher:async request=>{
+    if(!online||request.url===address(cardsFile))throw Error('Interrupción');
+    return response(JSON.stringify({groups:[topic,{...topic,id:'T-999',cardIds:['f-999']}]}),json);
+  }});
+  const cache=await app.caches.open(CURRENT);
+  await cache.put(address(cardsFile),response(JSON.stringify([item]),json));
+  await cache.put(address(topicsFile),response(JSON.stringify({groups:[topic]}),json));
+  for(const connected of [true,false]){
+    online=connected;
+    const [cards,topics]=await Promise.all([cardsFile,topicsFile].map(async file=>(await app.get(file,mode)).json()));
+    assert.equal(createTopicIndex(cards,topics.groups).topics.length,1);
+  }
+  assert.equal(app.requests.length,0);
+});
+
+const pdf='assets/documents/N01.pdf',page='assets/pages/N01/1.webp';
+const contents=name=>name.endsWith('.html')?html(name==='index.html'?'app':name.split('.')[0]):
+    name===cardsFile?JSON.stringify([item]):name===topicsFile?JSON.stringify({groups:[topic]}):
+    name==='data/downloads.json'?JSON.stringify({[page]:digest('nueva'),[pdf]:digest('original')}):
+    name.endsWith('.json')||name.endsWith('.webmanifest')?'{}':'recurso';
+function mime(name){
+  return {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',pdf:'application/pdf',webp:'image/webp'}[name.split('.').at(-1)]||'application/json';
+}
+const listing=vm.runInNewContext(source+'\n;RESOURCES',{URL,self:{location:{href:address('sw.js')},addEventListener(){}}});
+const edition={buildId:'prueba',hashes:Object.fromEntries(listing.map(name=>[name,digest(contents(name))]))};
+const compiled=source.replace('const BUILD = null;','const BUILD = '+JSON.stringify(edition)+';');
+const key=CURRENT+'-'+edition.buildId;
+function fixture(overrides={}){
+  return harness({worker:compiled,fetcher:async request=>{
+    const name=request.url.slice(BASE.length)||'index.html';
+    const data=overrides[name]??contents(name);
+    return response(data,{url:request.url,headers:{'Content-Type':mime(name)}});
+  }});
+}
+await check('Rechaza JSON de otra edición aunque tenga formato válido, incluso al reparar una entrada perdida',async()=>{
+  const app=fixture({[topicsFile]:JSON.stringify({groups:[]})});
+  const old=await app.caches.open(LEGACY);
+  await old.put(address(topicsFile),response(contents(topicsFile),json));
+  await assert.rejects(app.lifecycle('install'));
+  assert.equal(app.skipped,0);
+  assert(!app.cacheMap.has(key));
+  assert.equal((await app.get(topicsFile,mode)).status,503);
+  assert.equal(await (await old.match(address(topicsFile))).text(),contents(topicsFile));
+});
+async function savedDocuments(app){
+  const previous=await app.caches.open(LEGACY);
+  for(const [name,body] of [[pdf,'original'],[page,'antigua']]){
+    await previous.put(address(name),response(body,{headers:{'Content-Type':mime(name),'X-Saved-At':'123'}}));
+  }
+}
+await check('Una edición nueva conserva el PDF intacto y solo renueva la página modificada por su huella',async()=>{
+  const app=fixture({[page]:'nueva'});
+  await savedDocuments(app);
+  await app.lifecycle('install');await app.lifecycle('activate');
+  assert.equal(app.cacheMap.has(LEGACY),false);
+  assert.equal(await (await app.get(pdf)).text(),'original');
+  assert.equal(await (await app.get(page)).text(),'nueva');
+  assert.deepEqual(app.requests.filter(x=>x.request.url.includes('/documents/')||x.request.url.includes('/pages/')).map(x=>x.request.url),[address(page)]);
+});
+await check('Una renovación incompleta del documento conserva la edición anterior sin tocarla',async()=>{
+  const app=fixture({[page]:'incompleta'});
+  await savedDocuments(app);
+  await assert.rejects(app.lifecycle('install'));
+  assert.equal(app.skipped,0);
+  assert(!app.cacheMap.has(key),'El borrador fallido no ocupa la cuota disponible');
+  assert.equal(await (await app.cacheMap.get(LEGACY).match(address(page))).text(),'antigua');
+});
+await check('La activación respeta la retirada de una descarga mientras la aplicación seguía abierta',async()=>{
+  const app=fixture({[page]:'nueva'});
+  await savedDocuments(app);
+  await app.lifecycle('install');
+  await app.cacheMap.get(LEGACY).delete(address(page));
+  await app.lifecycle('activate');
+  assert(!await app.cacheMap.get(key).match(address(page)));
+  assert.equal(await (await app.get(pdf)).text(),'original');
+});
+const savePage=cache=>cache.put(address(page),response('antigua',{headers:{'Content-Type':mime(page),'X-Saved-At':'123'}}));
+await check('Una página guardada durante la espera se renueva antes de retirar la edición anterior',async()=>{
+  const app=fixture({[page]:'nueva'});
+  const old=await app.caches.open(LEGACY);
+  await app.lifecycle('install');
+  await savePage(old);
+  await app.lifecycle('activate');
+  const current=app.cacheMap.get(key);
+  assert.equal(await (await current.match(address(page))).text(),'nueva');
+  assert(!app.cacheMap.has(LEGACY));
+});
+await check('Una caché huérfana no restaura una página que se retiró de la edición activa',async()=>{
+  const app=fixture({[page]:'nueva'});
+  await savedDocuments(app);
+  await savePage(await app.caches.open('referencias-dripssha-shell-v1.1.0'));
+  await app.lifecycle('install');
+  await app.cacheMap.get(LEGACY).delete(address(page));
+  await app.lifecycle('activate');
+  assert(!await app.cacheMap.get(key).match(address(page)));
+  assert.equal(await (await app.get(pdf)).text(),'original');
+});
+await check('Si falla la renovación tardía, se conserva la copia aparte y solo se sirve la edición verificada',async()=>{
+  const files={[page]:'incompleta'};
+  const app=fixture(files),old=await app.caches.open(LEGACY);
+  await app.lifecycle('install');
+  await savePage(old);
+  await app.lifecycle('activate');
+  const current=app.cacheMap.get(key);
+  const saved=(await current.keys()).find(req=>req.url.startsWith(address('assets/pages/N01/')));
+  assert(saved&&saved.url!==address(page));
+  assert.equal(await (await current.match(saved)).text(),'antigua');
+  assert.equal((await app.get(page)).status,503);
+  assert(!await current.match(address(page)));
+  files[page]='nueva';
+  assert.equal(await (await app.get(page)).text(),'nueva');
+  assert.equal(await (await current.match(address(page))).text(),'nueva');
+  assert(!await current.match(saved));
+});
+await check('Retirar una fuente borra su reserva y cancela el guardado aunque vuelva la red',async()=>{
+  const files={[page]:'incompleta'};
+  const app=fixture(files),old=await app.caches.open(LEGACY);
+  await app.lifecycle('install');
+  await savePage(old);
+  await app.lifecycle('activate');
+  const current=app.cacheMap.get(key);
+  for(const req of await current.keys()){
+    if(req.url===address(pdf)||req.url.startsWith(address('assets/pages/N01/')))await current.delete(req);
+  }
+  files[page]='nueva';
+  await app.get(page);
+  assert(!await current.match(address(page)));
+});
+await check('Solo la última edición activada aporta descargas aunque haya una instalación más reciente',async()=>{
+  const app=fixture({[page]:'nueva'});
+  const active='referencias-dripssha-shell-v1.7.0-anterior';
+  const record=await app.caches.open('referencias-dripssha-estado');
+  await record.put(address('.edicion-activa'),new Response(active));
+  const old=await app.caches.open(active);
+  await old.put(address(pdf),response('original',{headers:{'Content-Type':mime(pdf),'X-Saved-At':'321'}}));
+  await savePage(await app.caches.open('referencias-dripssha-shell-v1.7.0-en-espera'));
+  await savePage(await app.caches.open(LEGACY));
+  await app.lifecycle('install');
+  await app.lifecycle('activate');
+  assert.equal(await (await record.match(address('.edicion-activa'))).text(),key);
+  assert(!await app.cacheMap.get(key).match(address(page)));
+  assert.equal(await (await app.get(pdf)).text(),'original');
+  assert(!app.requests.some(r=>r.request.url===address(page)));
+});
+if(process.argv.includes('--dist')){
+  await check('La aplicación compilada verifica su catálogo y el inventario de documentos con sus bytes reales',async()=>{
+    const read=name=>fs.readFile(new URL('../dist/'+name,import.meta.url));
+    const worker=String(await read('sw.js'));
+    const {APP_RELEASE}=await import('../dist/release.js');
+    assert.equal(APP_RELEASE.version,version);
+    assert.match(APP_RELEASE.buildId,/^[a-f0-9]{24}$/);
+    const app=harness({worker,fetcher:async request=>{
+      const name=request.url.slice(BASE.length)||'index.html';
+      return response(await read(name),{url:request.url,headers:{'Content-Type':mime(name)}});
+    }});
+    await app.lifecycle('install');await app.lifecycle('activate');
+    assert(app.cacheMap.has(CURRENT+'-'+APP_RELEASE.buildId));
+    const files=await (await app.get('data/downloads.json',mode)).json();
+    assert(Object.keys(files).length>0);
+    for(const [name,hash] of Object.entries(files)){
+      assert(/^assets\/(?:documents\/[NR]\d{2}\.pdf|pages\/[NR]\d{2}\/\d+\.webp)$/.test(name),name);
+      assert.equal(digest(await read(name)),hash,name);
+    }
+    const [cards,topics]=await Promise.all([cardsFile,topicsFile].map(async file=>(await app.get(file,mode)).json()));
+    assert(createTopicIndex(cards,topics.groups).topics.length>0);
+  });
+}
+console.log(JSON.stringify({ok:true,checks,cache:CURRENT}));

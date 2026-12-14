@@ -10,14 +10,15 @@ const [source,cards,sources,release]=await Promise.all([
 const card=cards.find(item=>item.catalogStatus!=='withheld'&&item.sourceId==='N19'&&item.category!=='general');
 assert(card);
 const standard={appId:'criterios-de-referencia',analytics:{enabled:true,measurementId:'G-TEST12345',allowedSites:[{host:'9ph9jr6j75-collab.github.io',pathPrefix:'/criterios-de-referencia/'},{host:'criterios-de-referencia.solanocorella.chatgpt.site',pathPrefix:'/'}]}};
-async function boot({url='https://9ph9jr6j75-collab.github.io/criterios-de-referencia/',config=standard,fail='',early=null}={}){
+async function boot({url='https://9ph9jr6j75-collab.github.io/criterios-de-referencia/',config=standard,fail='',early=null,shared=false}={}){
  const location=new URL(url),listeners=new Map(),documentListeners=new Map(),scripts=[],requests=[];
- const window={};
+ const window=shared?{referenceCatalogData:{cards,sources,release,topics:{groups:[]}}}:{};
  const context={window,location,URL,AbortController,Date,setTimeout,clearTimeout,
   fetch:async(path,options)=>{requests.push(path);if(path===fail)throw Error('offline');return {ok:true,json:async()=>({'data/config.json':config,'data/release.json':release,'data/cards.json':cards,'data/sources.json':sources}[path])};},
   addEventListener:(name,callback)=>listeners.set(name,callback),
   document:{createElement:tag=>({tagName:tag}),head:{append:node=>scripts.push(node)},addEventListener:(name,callback)=>documentListeners.set(name,callback)}
  };
+ if(shared)context.document.querySelector=selector=>selector==='#catalog-screen'?{}:null;
  vm.runInNewContext(source,context,{filename:'analytics.js'});
  if(early)early(window);
  await new Promise(setImmediate);
@@ -26,6 +27,13 @@ async function boot({url='https://9ph9jr6j75-collab.github.io/criterios-de-refer
  return {window,location,listeners,documentListeners,scripts,requests,calls,events,click:element=>documentListeners.get('click')?.({target:{closest:()=>element}})};
 }
 let checks=0;
+await check('La medición usa el catálogo ya validado sin volver a descargar las fichas',async()=>{
+ const env=await boot({shared:true});
+ assert.deepEqual(env.requests,['data/config.json']);
+ assert.equal(env.scripts.length,1);
+ env.window.trackReferenceEvent('reference_open',{card_id:card.id});
+ assert.equal(env.events().at(-1)[2].card_id,card.id);
+});
 async function check(name,run){await run();checks++;console.log('✓ '+name);}
 await check('Propiedad propia solo en sus hosts y rutas; otras apps y vistas locales no cargan Google',async()=>{
  for(const url of ['https://9ph9jr6j75-collab.github.io/epss-a-la-mano/','https://9ph9jr6j75-collab.github.io/criterios-de-referencia-copia/','http://terminal.local:4173/','http://9ph9jr6j75-collab.github.io/criterios-de-referencia/','https://example.test/criterios-de-referencia/']){

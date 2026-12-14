@@ -90,3 +90,7 @@ Odontología especializada se presenta en dos especialidades del documento R01: 
 En artrosis de cadera, la ficha N21 muestra los requisitos generales y permite elegir el destino. Los criterios y las páginas cambian con esa elección. La ficha regional R01 de coxalgias conserva su propio enlace y su alcance pediátrico y adulto. Se puede llegar a las dos desde la búsqueda por «coxartrosis». El nombre de archivo de N21 en BINASSS y la marca de agua de la copia difieren. La ficha informa de esa discrepancia.
 
 Los criterios alternativos y las limitaciones se presentan como notas de lectura. Cuando una tabla distingue escenarios por filas o columnas, la ficha enlaza la página correspondiente. Las marcas de revisión se guardan por documento y destino.
+
+## Trabajo entre asistentes
+
+Las reglas para crear, revisar, corregir y publicar están en `ACUERDO-ASISTENTES.md`. Ese archivo no concede permisos ni autoriza cambios por sí mismo. El titular del proyecto decide qué se publica.

@@ -53,6 +53,12 @@ function harness({fetcher=async()=>{throw new Error('Sin red');},fastTimeout=fal
   return {
     caches,cacheMap,requests,get claimed(){return claimed;},get skipped(){return skipped;},
     async lifecycle(name){let pending;listeners.get(name)({waitUntil:value=>{pending=value;}});await pending;},
+    async renew(){
+      let pending,reply;
+      listeners.get('message')?.({data:{type:'RENEW_SAVED'},source:{postMessage:v=>{reply=v;}},waitUntil:value=>{pending=value;}});
+      await pending;
+      return reply;
+    },
     async get(name='',{method='GET',mode='navigate'}={}){
       let pending;
       listeners.get('fetch')({request:{url:address(name),method,mode,redirect:'manual'},respondWith:value=>{pending=value;}});
@@ -99,7 +105,8 @@ await check('La precarga guarda inicio, visor, impresión e iconos con tipos cor
     const stored=await cache.match(address(name));
     assert(stored,name);assert.equal(stored.redirected,false,name);assert.equal(stored.url,'',name);
   }
-  assert.equal(cache.entries.size,41);
+  assert(await cache.match(address('icon-maskable.svg')));
+  assert.equal(cache.entries.size,42);
   assert(app.requests.every(({request})=>request.cache==='reload'));
 });
 
@@ -135,7 +142,7 @@ await check('Faltar un módulo nuevo aborta la actualización completa y deja in
  }
 });
 
-await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 41 recursos',async()=>{
+await check('Una instalación íntegra activa y reclama clientes solo después de conservar los 42 recursos',async()=>{
   const app=harness({fetcher:async request=>{
     const name=new URL(request.url).pathname.slice(new URL(BASE).pathname.length)||'index.html';
     const type=name.endsWith('.html')?'text/html':name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'application/json';
@@ -143,7 +150,7 @@ await check('Una instalación íntegra activa y reclama clientes solo después d
   }});
   await app.caches.open(LEGACY);await app.caches.open('otra-app');
   await app.lifecycle('install');assert.equal(app.skipped,1);assert.equal(app.claimed,0);assert.equal(app.cacheMap.has(LEGACY),true);
-  assert.equal((await app.caches.open(CURRENT)).entries.size,41);
+  assert.equal((await app.caches.open(CURRENT)).entries.size,42);
   await app.lifecycle('activate');assert.equal(app.claimed,1);assert.equal(app.cacheMap.has(LEGACY),false);assert.equal(app.cacheMap.has('otra-app'),true);
 });
 
@@ -379,13 +386,43 @@ await check('Una edición nueva conserva el PDF intacto y solo renueva la págin
   assert.equal(await (await app.get(page)).text(),'nueva');
   assert.deepEqual(app.requests.filter(x=>x.request.url.includes('/documents/')||x.request.url.includes('/pages/')).map(x=>x.request.url),[address(page)]);
 });
-await check('Una renovación incompleta del documento conserva la edición anterior sin tocarla',async()=>{
-  const app=fixture({[page]:'incompleta'});
+await check('Una descarga dañada no impide actualizar el catálogo ni se presenta como vigente',async()=>{
+  const files={[page]:'incompleta'};
+  const app=fixture(files);
   await savedDocuments(app);
-  await assert.rejects(app.lifecycle('install'));
-  assert.equal(app.skipped,0);
-  assert(!app.cacheMap.has(key),'El borrador fallido no ocupa la cuota disponible');
+  await app.lifecycle('install');
   assert.equal(await (await app.cacheMap.get(LEGACY).match(address(page))).text(),'antigua');
+  await app.lifecycle('activate');
+  assert.equal(app.claimed,1);
+  assert(!app.requests.some(r=>r.request.url===address(page)),'Las descargas nunca retienen la instalación ni la activación');
+  assert.equal((await app.get(cardsFile,mode)).status,200);
+  assert.equal((await app.renew()).pending,1);
+  assert.equal((await app.get(page)).status,503);
+  const cache=app.cacheMap.get(key);
+  const reserve=(await cache.keys()).find(req=>req.url.includes('.pendiente?'));
+  assert.equal(await (await cache.match(reserve)).text(),'antigua');
+  assert.equal(await (await app.get(pdf)).text(),'original');
+  files[page]='nueva';
+  assert.equal((await app.renew()).pending,0);
+  assert.equal(await (await app.get(page)).text(),'nueva');
+  assert(!await cache.match(reserve));
+});
+await check('Un fallo al guardar la reserva no bloquea la activación y conserva la copia de partida',async()=>{
+  const app=fixture();
+  await savedDocuments(app);
+  await app.lifecycle('install');
+  const current=app.cacheMap.get(key);
+  const put=current.put.bind(current);
+  current.put=async(url,value)=>{
+    if(String(url).includes('.pendiente?'))throw Error('Espacio insuficiente');
+    return put(url,value);
+  };
+  await app.lifecycle('activate');
+  assert.equal(app.claimed,1);
+  assert.equal((await app.get(cardsFile,mode)).status,200);
+  assert.equal(await (await app.cacheMap.get(LEGACY).match(address(page))).text(),'antigua');
+  const marker=await app.cacheMap.get('referencias-dripssha-estado').match(address('.edicion-activa'));
+  assert.equal(marker.headers.get('X-Transfer'),'partial');
 });
 await check('La activación respeta la retirada de una descarga mientras la aplicación seguía abierta',async()=>{
   const app=fixture({[page]:'nueva'});
@@ -396,13 +433,34 @@ await check('La activación respeta la retirada de una descarga mientras la apli
   assert(!await app.cacheMap.get(key).match(address(page)));
   assert.equal(await (await app.get(pdf)).text(),'original');
 });
+await check('Si se retira una copia mientras se espera, no queda una renovación pendiente ni se baja la fuente',async()=>{
+  const app=fixture({[page]:'incompleta'});
+  await savedDocuments(app);
+  await app.lifecycle('install');
+  await app.cacheMap.get(LEGACY).delete(address(page));
+  await app.lifecycle('activate');
+  assert.equal((await app.renew()).pending,0);
+  assert(!app.requests.some(r=>r.request.url===address(page)));
+});
+await check('Dos pestañas comparten el reintento y el resultado solo se guarda una vez',async()=>{
+  const app=fixture({[page]:'nueva'});
+  await savedDocuments(app);
+  await app.lifecycle('install');
+  await app.lifecycle('activate');
+  const [a,b]=await Promise.all([app.renew(),app.renew()]);
+  assert.equal(a.pending,0);
+  assert.equal(b.pending,0);
+  assert.equal(app.requests.filter(r=>r.request.url===address(page)).length,1);
+  assert.equal(app.cacheMap.get(key).puts.filter(url=>url===address(page)).length,1);
+});
 const savePage=cache=>cache.put(address(page),response('antigua',{headers:{'Content-Type':mime(page),'X-Saved-At':'123'}}));
-await check('Una página guardada durante la espera se renueva antes de retirar la edición anterior',async()=>{
+await check('Una página guardada durante la espera se renueva en cuanto se abre la aplicación',async()=>{
   const app=fixture({[page]:'nueva'});
   const old=await app.caches.open(LEGACY);
   await app.lifecycle('install');
   await savePage(old);
   await app.lifecycle('activate');
+  assert.equal((await app.renew()).pending,0);
   const current=app.cacheMap.get(key);
   assert.equal(await (await current.match(address(page))).text(),'nueva');
   assert(!app.cacheMap.has(LEGACY));

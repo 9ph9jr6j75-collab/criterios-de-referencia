@@ -94,6 +94,12 @@
   </header>
 
   <main id="main" tabindex="-1">
+    <div id="edition-warning" class="edition-status no-print" role="status" hidden></div>
+    <div id="storage-warning" class="edition-status no-print" role="status" hidden>No se pudieron trasladar todas las descargas al catálogo actualizado. Revise el espacio disponible y vuelva a guardar las fuentes que necesite sin conexión.</div>
+    <div class="edition-status no-print" id="renewal-warning" hidden>
+      <span role="status" id="renewal-message"></span>
+      <button type="button" class="button button-secondary" id="retry-downloads">Reintentar descargas</button>
+    </div>
     <section id="catalog-screen" class="screen catalog-screen">
       <div class="intro-line"><div><p class="eyebrow">Del criterio a la referencia</p><h1>Revise lo que debe llevar<br class="desktop-break"> su referencia.</h1><p class="intro-copy">Busque la patología. Consulte los criterios y compruebe los requisitos antes de enviar.</p></div><div class="intro-seal" aria-hidden="true"><span>PRIMER</span><svg viewBox="0 0 64 30" fill="none"><path d="M5 15h52M44 3l13 12-13 12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SEGUNDO NIVEL</span></div></div>
       <div class="search-panel no-print">

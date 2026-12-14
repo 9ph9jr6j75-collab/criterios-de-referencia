@@ -1,3 +1,4 @@
+.source-panel h2{margin:0 0 8px;color:var(--ap-ink,inherit);font-size:1.05rem;line-height:1.45;overflow-wrap:anywhere}
 @media screen{
  .source-actions .local-doc{flex:1 0 100%;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;border-top:1px solid var(--ap-border);padding-top:12px;margin-top:4px;width:100%}
  .source-actions .local-doc small{font-size:.91rem;line-height:1.45;color:var(--ap-muted);flex:1 1 225px}
@@ -9,7 +10,7 @@
 @media screen and (max-width:760px) {
  .app-header .header-inner{padding-block:10px 6px;gap:8px}
  .app-header .header-support{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;padding-block:0 10px}
- .app-header .header-support .installation-help-header{font-size:13px;width:auto;min-height:40px;padding:5px 10px;margin:0}
+ .app-header .header-support .installation-help-header{font-size:1rem;width:auto;min-height:44px;padding:5px 10px;margin:0}
  .app-header .header-support .app-updated{font-size:12px;margin:0}
  .app-header .header-support .app-updated>span{display:none}
  .catalog-screen .intro-line{margin:0 0 12px;padding:0}
@@ -31,7 +32,7 @@
 @media screen and (min-width:761px){
  .app-header .header-inner{padding-block:13px 6px}
  .app-header .header-support{padding-block:2px 10px}
- .app-header .header-support button{min-height:40px;padding-block:7px;font-size:15px}
+ .app-header .header-support button{min-height:44px;padding-block:7px;font-size:15px}
  .catalog-screen .intro-line{margin:0 0 17px;padding:0}
  .catalog-screen .intro-line .eyebrow,.catalog-screen .intro-line .desktop-break{display:none}
  .catalog-screen .intro-line h1{font-size:clamp(1.55rem,2.35vw,2rem);margin:0;letter-spacing:-.022em}
@@ -48,4 +49,14 @@
  .info-page-heading .installation-help-button{margin-top:14px;white-space:normal}
  .app-header .utility-nav a[data-nav=guia]{display:inline-flex;min-height:44px}
  .app-header .utility-nav{flex-wrap:wrap;row-gap:0}
+ .edition-status{width:min(calc(100% - 32px),var(--max,1080px));margin:14px auto 0;padding:12px 16px;background:var(--ap-surface,#fff);color:var(--ink,#143a52);border:1px solid var(--ap-border,#bac8cf);border-inline-start:4px solid var(--ap-accent,#245477);border-radius:8px;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+ .edition-status button{display:block;margin-top:8px;min-height:44px;white-space:normal}
+}
+@media screen and (max-width:760px), screen and (pointer:coarse) {
+ #main :is(.clear-search,.favorite-toggle,.icon-button,.source-actions .button,.checklist-reset button,.catalog-tabs button,.back-link,.filter-control select,.sort-control select){min-width:44px;min-height:44px}
+ #main .detail-topbar{flex-wrap:wrap;row-gap:8px}
+ #main .detail-tools{flex-wrap:wrap}
+ #main .catalog-tabs{flex-wrap:wrap;row-gap:4px}
+ #main .result-card .card-main{padding-inline-end:58px}
+ #main .search-field{min-height:54px}
 }

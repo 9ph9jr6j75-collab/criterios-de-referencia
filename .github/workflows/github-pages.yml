@@ -3,15 +3,24 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '33 */6 * * *'
+
+env:
+  FIREBASE_SITE: criterios-referencia-dripssha
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  # Ningún control horario puede cancelar una publicación pendiente.
+  group: ${{ github.event_name == 'schedule' && 'control-horario' || 'pages' }}
   cancel-in-progress: false
 jobs:
   build:
+    if: github.event_name != 'schedule'
+    outputs:
+      marker: ${{ steps.inventory.outputs.marker }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -31,10 +40,18 @@ jobs:
       - name: Preparar aplicación
         run: node scripts/build.mjs
       - uses: actions/configure-pages@v5
+      - name: Preparar las huellas de las fichas y los documentos
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Identificar la versión que se publicará en ambos sitios
+        id: inventory
+        run: node .github/workflows/espejos.cjs preparar
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
   deploy:
+    if: github.event_name != 'schedule'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -48,7 +65,7 @@ jobs:
 
   firebase:
     name: Publicar en Firebase Hosting
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
     needs: deploy
     runs-on: ubuntu-latest
     permissions:
@@ -56,7 +73,6 @@ jobs:
       id-token: write
     env:
       FIREBASE_PROJECT: aplicativos-dripssha
-      FIREBASE_SITE: criterios-referencia-dripssha
     steps:
       - uses: actions/checkout@v6
         with:
@@ -123,3 +139,52 @@ jobs:
         env:
           FIREBASE_HOSTING_UPLOAD_CONCURRENCY: '32'
         run: firebase deploy --project "$FIREBASE_PROJECT" --only hosting:app --non-interactive
+
+  espejos:
+    name: Verificar los espejos de GitHub Pages y Firebase
+    needs: [build, deploy, firebase]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Detectar fallos de publicación
+        if: github.event_name != 'schedule'
+        env:
+          PAGES: ${{ needs.deploy.result }}
+          FIREBASE: ${{ needs.firebase.result }}
+          MARKER: ${{ needs.build.outputs.marker }}
+        run: |
+          if [[ "$PAGES" != success || "$FIREBASE" != success || -z "$MARKER" ]]; then
+            echo "::error::Publicación incompleta. GitHub Pages $PAGES. Firebase $FIREBASE."
+            exit 1
+          fi
+      - name: Evitar resultados transitorios durante otra publicación
+        id: guard
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')
+          active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/github-pages.yml/runs?branch=main&per_page=30" --jq '[.workflow_runs[] | select(.event != "schedule" and .status != "completed")] | length')
+          if [[ "$latest" != "$GITHUB_SHA" || "$active" != 0 ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Hay otra publicación en curso. Esa publicación realizará la comprobación." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          node-version: '24'
+      - name: Comparar sitios, catálogos y documentos con reintentos
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          EXPECTED_MARKER: ${{ needs.build.outputs.marker }}
+        run: node .github/workflows/espejos.cjs verificar

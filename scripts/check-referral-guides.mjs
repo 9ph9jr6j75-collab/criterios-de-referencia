@@ -160,7 +160,7 @@ const state = {cards,topicIndex:topicsByCard,sourceMap:bySource,mode:'all',sort:
 const location = {hash:'#ficha/'+hip.id};
 const arr = value => Array.isArray(value) ? value : value == null ? [] : [value];
 const ui = vm.createContext({...catalog,state,location,arr,norm:value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim(),textOf:value=>value?.text||String(value||'')});
-for (const fn of ['buildIndex','filterCards','isReturnCard','viewerURL','documentChoiceRequired']) vm.runInContext(productionFunction(app,fn),ui);
+for (const fn of ['buildIndex','searchForm','topicHint','filterCards','isReturnCard','viewerURL','documentChoiceRequired']) vm.runInContext(productionFunction(app,fn),ui);
 vm.runInContext(productionFunction(screen,'returnURL'),ui);
 state.index = new Map(cards.map(c => [c.id,ui.buildIndex(c)]));
 for (const query of ['artrosis de cadera','coxartrosis','osteoartrosis de cadera']) {

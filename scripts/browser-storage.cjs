@@ -14,7 +14,7 @@ const hash=b=>createHash('sha256').update(b).digest('hex');
 const mime=name=>({js:'text/javascript',html:'text/html',css:'text/css',json:'application/json',
   svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',pdf:'application/pdf',webp:'image/webp'}[name.split('.').at(-1)]);
 const doc='assets/documents/R01.pdf',first='assets/pages/R01/1.webp',second='assets/pages/R01/2.webp';
-const data=new Map(),release={version:'1.7.0',updatedAt:'2026-12-14T05:00:00Z',buildId:'prueba-local'};
+const data=new Map(),release={version:require('../package.json').version,updatedAt:'2026-12-14T05:00:00Z',buildId:'prueba-local'};
 const card={id:'prueba-local',name:'Control de prueba',specialty:'Simulación',direction:'I-II',
   criteria:['Texto ficticio de la edición de prueba'],sourceId:'R01',pages:[1,2],checklist:[]};
 const json=(name,x)=>data.set('data/'+name+'.json',Buffer.from(JSON.stringify(x)));

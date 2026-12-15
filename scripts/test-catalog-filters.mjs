@@ -10,7 +10,7 @@ const [app,cards,sources,definitions]=await Promise.all([
 ]);
 const originalData=JSON.stringify({cards,sources,definitions});
 const topicIndex=createTopicIndex(cards,definitions.groups),sourceMap=new Map(sources.map(source=>[source.id,source]));
-const names=['syncTabs','setMode','populateFilters','syncControls','syncSortOptions','buildIndex','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog','removeFilter','resetFilters','attachEvents'];
+const names=['syncTabs','setMode','populateFilters','syncControls','syncSortOptions','buildIndex','searchForm','topicHint','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog','removeFilter','resetFilters','attachEvents'];
 const code=names.map(name=>{
   const start=app.indexOf(`  function ${name}(`);assert(start>=0,name);
   const next=app.slice(start+1).search(/\n  (?:async )?function /);

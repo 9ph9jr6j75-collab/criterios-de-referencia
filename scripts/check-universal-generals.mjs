@@ -14,7 +14,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&
 const arr=value=>Array.isArray(value)?value:value?[value]:[];
 const textOf=value=>value&&typeof value==='object'?String(value.text??value.label??''):String(value??'');
 const isReturnCard=card=>/^(?:II\s*[-→a]\s*I|2\s*[-→a]\s*1)$/i.test(String(card.direction||'').trim());
-const names=['buildIndex','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog'];
+const names=['buildIndex','searchForm','topicHint','filterCards','cardHTML','renderSpecialtyGeneral','renderCatalog'];
 const code=names.map(name=>{
   const start=app.indexOf(`  function ${name}(`);assert(start>=0,name);
   const next=app.slice(start+1).search(/\n  (?:async )?function /);

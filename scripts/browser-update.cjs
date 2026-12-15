@@ -9,12 +9,13 @@ const html='<!doctype html><html lang="es"><meta charset="UTF-8"><title>Criterio
 const url='http://127.0.0.1/',base=vm.runInNewContext(source+'\n;RESOURCES',{URL,self:{location:{href:url+'sw.js'},addEventListener(){}}});
 const mime=name=>({html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',webp:'image/webp'}[name.split('.').at(-1)]||'application/json');
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
-const pageName='assets/pages/N01/1.webp',key='referencias-dripssha-shell-v1.7.0-simulada';
+const version=JSON.parse(read('package.json')).version;
+const pageName='assets/pages/N01/1.webp',key='referencias-dripssha-shell-v'+version+'-simulada';
 const body=name=>{
  if(name==='index.html')return html;
  if(name.endsWith('.html'))return '<title>Criterios de referencia</title><script src="'+name.replace('.html','.js')+'"></script>';
- if(name==='app.js')return 'const $=s=>document.querySelector(s),VERSION="1.7.0",UPDATED_LABEL="prueba";\n'+install+'\ninstallServiceWorker();';
- if(name==='release.js')return 'export const APP_RELEASE={version:"1.7.0",buildId:"simulada"};';
+ if(name==='app.js')return 'const $=s=>document.querySelector(s),VERSION='+JSON.stringify(version)+',UPDATED_LABEL="prueba";\n'+install+'\ninstallServiceWorker();';
+ if(name==='release.js')return 'export const APP_RELEASE={version:'+JSON.stringify(version)+',buildId:"simulada"};';
  if(['styles.css','mobile.css','theme.css','local-documents.js','icon-maskable.svg','manifest.webmanifest'].includes(name))return read(name);
  if(name==='data/cards.json')return JSON.stringify([{id:'ficha-de-prueba'}]);
  if(name==='data/downloads.json')return JSON.stringify({[pageName]:digest('nueva')});
@@ -99,11 +100,11 @@ const server=http.createServer((req,res)=>{
  const next=await context.newPage();
  next.setDefaultTimeout(6500);
  const response=await next.goto(origin);
- const state=await next.evaluate(async()=>({
+ const state=await next.evaluate(async cacheKey=>({
    status:navigator.serviceWorker.controller?.state,
-   previous:(await caches.keys()).includes('referencias-dripssha-shell-v1.7.0-simulada'),
+   previous:(await caches.keys()).includes(cacheKey),
    message:document.body.innerText.slice(0,130)
- }));
+ }),key);
  assert.equal(response.status(),503);
  assert.equal(state.status,'activated');
  assert(state.previous);

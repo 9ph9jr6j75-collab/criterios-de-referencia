@@ -22,6 +22,8 @@ if (!mountDocumentScreen()) (() => {
   // Una sola forma para el índice y la búsqueda. No se toca el texto de la fuente.
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    // Retirar el prefijo únicamente ante un código completo. CIE-10 sin código conserva su significado.
+    .replace(/^cie ?10 ?([a-z]\d{2}(?: ?\d)?)$/,'$1')
     .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
     .replace(/\bd m ?([12])\b/g,'dm$1');
   const arr = value => Array.isArray(value) ? value.filter(x => x !== null && x !== undefined) : value ? [value] : [];
@@ -1259,6 +1261,12 @@ if (!mountDocumentScreen()) (() => {
         location.reload();
       });
       const registration=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
+      // La edición nueva puede quedar en espera mientras haya pestañas de la anterior.
+      const showWaiting=()=>{
+        warning.textContent='Actualización lista. Cuando termine la consulta, cierre todas las pestañas y ventanas de Criterios de referencia y vuelva a abrir la aplicación.';
+        warning.hidden=false;
+      };
+      if(registration.active&&registration.waiting?.state==='installed')showWaiting();
       const watch=()=>{
         const worker=registration.installing;
         if(!worker)return;
@@ -1266,7 +1274,8 @@ if (!mountDocumentScreen()) (() => {
           if(worker.state==='redundant'&&!registration.waiting&&(!registration.installing||registration.installing===worker))warn();
           if(worker.state==='installed'||worker.state==='activated'){
             worker.removeEventListener('statechange',inspect);
-            warning.hidden=true;
+            if(worker.state==='installed'&&registration.active&&registration.active!==worker)showWaiting();
+            else warning.hidden=true;
           }
         };
         worker.addEventListener('statechange',inspect);

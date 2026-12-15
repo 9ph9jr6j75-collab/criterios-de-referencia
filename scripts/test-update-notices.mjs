@@ -8,13 +8,18 @@ const app=await readFile(new URL('../app.js',import.meta.url),'utf8');
 const start=app.indexOf('  async function installServiceWorker(');
 const end=app.indexOf('  function readingTools()',start);
 assert(start>0&&end>start);
-async function install({fails=false,first=false}={}){
+async function install({fails=false,first=false,waiting=false}={}){
   const warning={hidden:true};
   const registration=Object.assign(new EventTarget(),{installing:null,update:async()=>{throw Error('sin conexión');}});
   const worker=Object.assign(new EventTarget(),{state:'installing'});
   const serviceWorker=Object.assign(new EventTarget(),{controller:{},register:async()=>{
     if(fails)throw Error('fallo del registro');
     if(first)registration.installing=worker;
+    if(waiting){
+      registration.active={};
+      registration.waiting=worker;
+      worker.state='installed';
+    }
     return registration;
   }});
   const window=new EventTarget();
@@ -48,4 +53,21 @@ test('Se avisa del fallo al buscar actualizaciones después de recuperar la cone
   window.dispatchEvent(new Event('online'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(warning.hidden,false);
+});
+
+test('Una actualización que ya espera otras ventanas se anuncia al entrar',async()=>{
+  const {warning}=await install({waiting:true});
+  assert.equal(warning.hidden,false);
+  assert.match(warning.textContent,/cierre todas las pestañas/i);
+});
+test('Una pestaña abierta ve el aviso al terminar la descarga de otra edición',async()=>{
+  const {warning,registration,worker,change}=await install();
+  registration.active={};
+  registration.installing=worker;
+  registration.dispatchEvent(new Event('updatefound'));
+  registration.installing=null;
+  registration.waiting=worker;
+  change('installed');
+  assert.equal(warning.hidden,false);
+  assert.match(warning.textContent,/actualización lista/i);
 });

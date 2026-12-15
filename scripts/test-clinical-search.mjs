@@ -50,6 +50,7 @@ for(const [query,expected] of [
  ['HPB',['prostata']],['H.P.B.',['prostata']],['cefaleas',['cefalea']],['nódulos tiroideos',['tiroides']],
  ['Lumbalgia',['lumbar','espalda']],['dolor lumbar',['lumbar','espalda']],
  ['CA de mama',['mama','oncologia','examen']],['cáncer de mama',['mama','oncologia','examen']],
+ ['cancer de mama',['mama','oncologia','examen']],
  ['ITU',['orina']],['EPOC',['resp']],['IAM',['cardio']],['VIH',['virus']],['OGA',['dental']],['ORL',['oido']],
  ['TAC',['imagen']],['ECG',['eco']],['EISAM',['siglas']],['RMC',['siglas']],
  ['asma',['asma']],['ERC',['renal']],['HTA',['presion']],['DM2',['diabetes']],['DM1',[]],

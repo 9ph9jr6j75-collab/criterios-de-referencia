@@ -74,7 +74,7 @@
   <script src="pwa.js" defer></script>
 </head>
 <body>
-  <div id="document-entry-shell" aria-labelledby="document-entry-title"><a id="document-entry-return" href="./">← Volver a la ficha</a><h1 id="document-entry-title">Preparando el documento…</h1><p id="document-entry-status" role="status" aria-live="polite">La ficha conserva su revisión.</p><a id="document-entry-retry" href="./" hidden>Reintentar</a></div><script>window.ReferenceDocumentEntry?.sync();</script>
+  <div id="document-entry-shell" aria-labelledby="document-entry-title"><a id="document-entry-return" href="./">← Volver a la ficha</a><h1 id="document-entry-title">Preparando el documento…</h1><p id="document-entry-status" role="status" aria-live="polite">La ficha conserva su revisión.</p><a id="document-entry-retry" href="./" hidden>Reintentar</a></div><script>if(window.ReferenceDocumentEntry)window.ReferenceDocumentEntry.sync();else document.getElementById("document-entry-shell")?.remove();</script>
   <a class="skip-link" href="#main">Ir al contenido</a>
   <header class="app-header no-print">
     <div class="header-inner">
@@ -147,7 +147,7 @@
       <a href="mailto:msolanoc@ccss.sa.cr?subject=Criterios%20de%20referencia%3A%20error%20u%20observaci%C3%B3n">Reportar error o sugerir mejora</a>
       <a href="#acerca">Créditos y contacto</a>
       <details class="stats-choice no-print"><summary>Estadísticas de uso</summary><p>Google Analytics mide las visitas y las fichas consultadas. La elección se guarda para esta aplicación en este navegador. Al cambiarla se vuelve a cargar la página.</p><button type="button" class="text-button" id="stats-switch">Cambiar preferencia</button><p role="status" id="stats-feedback"></p></details>
-      <span id="app-version">App actualizada el <time data-app-updated></time> · Costa Rica</span>
+      <span id="app-version">Versión 1.7.1 · App actualizada el <time data-app-updated></time> · Costa Rica<br>Edición documental del 13/12/2026</span>
     </div>
   </footer>
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>

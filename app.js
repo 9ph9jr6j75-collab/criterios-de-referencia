@@ -23,7 +23,7 @@ if (!mountDocumentScreen()) (() => {
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     // Retirar el prefijo únicamente ante un código completo. CIE-10 sin código conserva su significado.
-    .replace(/^cie ?10 ?([a-z]\d{2}(?: ?\d)?)$/,'$1')
+    .replace(/^cie ?10 ?(?=[a-z]\d{2}(?: ?\d)?\b)/,'')
     .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
     .replace(/\bd m ?([12])\b/g,'dm$1');
   const arr = value => Array.isArray(value) ? value.filter(x => x !== null && x !== undefined) : value ? [value] : [];
@@ -87,6 +87,9 @@ if (!mountDocumentScreen()) (() => {
     if (!n || /contradict|ver criterio|segun patologia/.test(n)) return '';
     // En la tabla odontológica, grado 3 «No Urgente» es consulta a cupo.
     if(sourceId==='R01'&&/^(?:3 )?(?:cita )?no urgente$/.test(n))return 'routine';
+    // No convertir una negación en prioridad positiva por una subcadena.
+    // Si el texto es ambiguo se mantiene la etiqueta documental sin inferir un nivel.
+    if(/\b(?:no (?:es |se considera |requiere (?:atencion )?)?|sin )(?:urgentes?|urgencias?|prioridad|prioritari[oa]s?|preferentes?)\b/.test(n))return '';
     if(sourceId==='N19') {
       const urgent=/\burgente\b|\burgencia\b|emergencias/.test(n), grade3=/\bgrado 3\b/.test(n), grade12=/\bgrado [12]\b/.test(n);
       if((urgent&&(grade3||grade12||/consulta externa/.test(n)))||(grade3&&grade12)||(grade12&&/a cupo/.test(n)))return 'mixed';
@@ -215,60 +218,63 @@ if (!mountDocumentScreen()) (() => {
     const heading = norm(topic?.name || card.name);
     // Los alias solo existen en el índice. Nunca se sustituyen términos en la ficha.
     const words = new Set(full.split(' '));
-    const clinicalTerms = {
-      hpb:/\bhiperplasia (?:prostatica benigna|benigna de (?:la )?prostata)\b/,
-      epoc:/\benfermedad pulmonar obstructiva cronica\b/,
-      itu:/\binfeccion(?:es)? (?:del tracto urinario|de (?:las )?vias urinarias|urinarias?)\b/,
-      iam:/\binfarto agudo de(?:l)? miocardio\b/,
-      vih:/\bvirus de (?:la )?inmunodeficiencia humana\b/,
-      oga:/\bodontologia general avanzada\b/,
-      orl:/\botorrinolaringologia\b/,
-      tac:/\btomografia axial computari[sz]ada\b/,
-      ecg:/\belectrocardiogramas?\b/,
-      lumbalgia:/\b(?:dolor(?:es)? lumbar(?:es)?|lumbalgias?)\b/,
-      cancer:/\bca (?:de )?mama\b/
-    };
-    for(const [word,pattern] of Object.entries(clinicalTerms)){
-      if(pattern.test(full))words.add(word);
-    }
-    for(const match of full.matchAll(/\b(?:e i s a m|r m c|h p b|e p o c|i t u|i a m|v i h|o g a|o r l|t a c|e c g)\b/g)){
-      words.add(match[0].replaceAll(' ',''));
-    }
-    // Las siglas se indexan como palabras. "erc" en "comercio" no es un diagnóstico.
-    const abbreviate = text => text
-      .replace(/\benfermedad renal cronica\b/g, 'erc')
-      .replace(/\bhipertension arterial\b/g, 'hta')
-      .replace(/\b(?:diabetes(?: mellit[ua]s)?|dm) (?:tipo )?(?:1|i) (?:y|o) (?:2|ii)\b/g,'dm1 dm2')
-      .replace(/\b(?:diabetes(?: mellit[ua]s)?|dm) (?:tipo )?(?:1|i)\b/g,'dm1')
-      .replace(/\b(?:diabetes(?: mellitus)?|dm) (?:tipo )?(?:2|ii)\b/g,'dm2');
-    for(const word of abbreviate(full).split(' ')) if(['erc','hta','dm1','dm2'].includes(word))words.add(word);
+    for(const word of searchForm(full).split(' '))words.add(word);
+    // Un alias del título pesa más que una mención incidental en el cuerpo.
     // Buscar «asma» también encuentra «asmática». Evitar que el final de
     // «melasma» o «cloasma» se interprete como una mención a asma.
     if(/\basmatic[ao]s?\b/.test(full))words.add('asma');
-    const shortHeading=abbreviate(heading).replace(/\basmatic[ao]s?\b/g,'asma');
+    const shortHeading=searchForm(heading).replace(/\basmatic[ao]s?\b/g,'asma');
     return {title,heading,shortHeading,specialty,aliases,full,words};
+  }
+  // El mismo vocabulario de búsqueda se aplica al texto indexado y a la consulta.
+  // Se conservan las palabras originales, las prioridades y el contenido de cada fuente.
+  function searchForm(text) {
+    return text
+      .replace(/\b(?:e i s a m|r m c|h p b|h b p|e p o c|i t u|i v u|i a m|v i h|h i v|o g a|o r l|t a c|e c g|e r c|h t a|a c v|t e p|t d a h)\b/g,m=>m.replaceAll(' ',''))
+      .replace(/\b(?:hbp|hiperplasia (?:prostatica benigna|benigna de (?:la )?prostata))\b/g,'hpb')
+      .replace(/\benfermedad pulmonar obstructiva cronica\b/g,'epoc')
+      .replace(/\b(?:ivu|infeccion(?:es)? (?:del tracto urinario|de (?:las )?vias urinarias|urinarias?))\b/g,'itu')
+      .replace(/\binfarto agudo del? miocardio\b/g,'iam')
+      .replace(/\b(?:hiv|virus de (?:la )?inmunodeficiencia humana)\b/g,'vih')
+      .replace(/\b(?:evento|accidente) cerebrovascular(?:es)?\b/g,'acv')
+      .replace(/\btromboembolismo pulmonar\b/g,'tep')
+      .replace(/\b(?:trastorno (?:por |de )?)?deficit de atencion (?:con o sin|con|e) hiperactividad\b/g,'tdah')
+      .replace(/\bodontologia general avanzada\b/g,'oga')
+      .replace(/\botorrinolaringologia\b/g,'orl')
+      .replace(/\btomografia axial computari[sz]ada\b/g,'tac')
+      .replace(/\belectrocardiogramas?\b/g,'ecg')
+      .replace(/\benfermedad renal cronica\b/g,'erc')
+      .replace(/\bhipertension arterial\b/g,'hta')
+      .replace(/\b(?:diabetes(?: mellit[ua]s)?|dm) (?:tipo )?(?:1|i) (?:y|o) (?:2|ii)\b/g,'dm1 dm2')
+      .replace(/\b(?:diabetes(?: mellit[ua]s)? |dm ?)(?:tipo )?(?:ii|2)\b/g,'dm2')
+      .replace(/\b(?:diabetes(?: mellit[ua]s)? |dm ?)(?:tipo )?(?:i|1)\b/g,'dm1')
+      .replace(/\b(?:ca|c a)(?= (?:de )?mama\b)/g,'cancer')
+      .replace(/\bcefaleas\b/g,'cefalea')
+      .replace(/\bnodulos?\s+(?:de (?:la )?tiroides|tiroideos?)\b/g,'nodulo tiroideo')
+      .replace(/\bnodulos\b/g,'nodulo').replace(/\btiroideos\b/g,'tiroideo')
+      .replace(/\bcalculos? renal(?:es)?\b/g,'litiasis renal')
+      .replace(/\b(?:dolor(?:es)? lumbar(?:es)?|lumbalgias?|lumbagos?)\b/g,'lumbalgia');
+  }
+  // Sugerencias de texto separadas de los códigos efectivamente transcritos.
+  // Los identificadores de documento solo se consultan con el filtro de fuente.
+  function topicHint(code) {
+    return new Map([['n20','litiasis renal'],['n200','litiasis renal'],
+      ['m545','lumbalgia'],['m542','dolor cervical']]).get(code)||'';
   }
   function filterCards(overrides = {}) {
     const selected = {...state,...overrides};
-    // Conservar el texto escrito por el usuario. Solo se simplifica la clave
-    // de búsqueda de códigos y siglas que también constan en el catálogo.
-    const query = norm(selected.query)
-      .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:ii|2)\b/g,'dm2')
-      .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:i|1)\b/g,'dm1')
-      .replace(/\bh t a\b/g,'hta').replace(/\be r c\b/g,'erc')
-      .replace(/\b(?:e i s a m|r m c|h p b|e p o c|i t u|i a m|v i h|o g a|o r l|t a c|e c g)\b/g,m=>m.replaceAll(' ',''))
-      .replace(/\b(?:ca|c a)(?= (?:de )?mama\b)/g,'cancer')
-      .replace(/\bcefaleas\b/g,'cefalea')
-      .replace(/\bnodulos\b/g,'nodulo')
-      .replace(/\btiroideos\b/g,'tiroideo')
-      .replace(/\b(?:dolor(?:es)? lumbar(?:es)?|lumbalgias?)\b/g,'lumbalgia');
-    const expanded = query.replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
+    selected.query=norm(selected.query);
+    const query=searchForm(selected.query);
+    if(query.length===1)return [];
+    const expanded = query.replace(/\bdolor(?:es)? de espalda\b/g,'lumbalgia')
+      .replace(/\burolitiasis\b/g,'litiasis renal')
+      .replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
       .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
-    const searches = [...new Set([expanded,query])].map(value=>({value,tokens:value.split(' ').filter(Boolean)}));
-    const exactWord = new Set(['asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
+    const searches = [...new Set([expanded,query])].map(value=>({value,tokens:[...new Set(value.split(' ').filter(Boolean))]}));
+    const exactWord = new Set(['acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
     const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{3}$/.test(t);
-    const matches=(idx,t)=>isWhole(t) ? idx.words.has(t) : idx.full.includes(t);
+    const matches=(idx,t)=>idx.words.has(t) || (!isWhole(t) && idx.full.includes(t));
     const scores = new Map();
     const scoreMatch=(index,search)=>{
       const {tokens,value}=search;
@@ -460,13 +466,27 @@ if (!mountDocumentScreen()) (() => {
         $('#empty-copy').textContent='Hay coincidencias en el resto del catálogo. Puede consultarlas sin borrar su búsqueda.';
       }
     }
+    if(!count && typed.length===1){
+      $('#empty-title').textContent='Complete la búsqueda';
+      $('#empty-copy').textContent='Escriba al menos dos caracteres para buscar un término o código.';
+    }else if(!count && /^[a-z]\d{2,4}$/.test(typed) && !state.rescueSearch && !otherScopes.length && !otherSources.length && !otherDocuments.length && !withoutPriority){
+      $('#empty-title').textContent='No se encontró ese código en esta selección';
+      $('#empty-copy').textContent='Se buscan los códigos escritos en las fichas. La cobertura de CIE-10 es parcial. También puede probar con el nombre del tema. Los identificadores de documentos se seleccionan con el filtro Documento.';
+      const hint=topicHint(typed);
+      if(hint && filterCards({query:hint}).length){
+        $('#empty-suggestion').hidden=false;
+        $('#empty-suggestion').value=hint;
+        $('#empty-suggestion').textContent='Buscar por texto «'+hint+'»';
+        $('#empty-copy').textContent+=' La sugerencia temática no acredita una asociación oficial con ese código.';
+      }
+    }
     $('#load-more').hidden = count <= state.visible;
     const more=Math.max(0,Math.min(PAGE_SIZE,count-state.visible));
     $('#load-more').textContent = `Mostrar ${countText(more)} más`;
     const filters = [state.specialty,state.scope,state.priority,state.source].filter(Boolean).length;
     $('#active-filters-count').textContent = filters; $('#active-filters-count').hidden = !filters;
-    $('#reset-filters').hidden = !filters && !state.query;
-    const activeFilters=[['query','Búsqueda',state.query],['specialty','Especialidad',state.specialty],['scope','Alcance',({national:'Nacional CCSS',regional:'Regional y de servicio',unverified:'Procedencia por documentar'})[state.scope]],['priority','Atención',priorityLabels[state.priority]],['source','Documento',state.source?`${state.source} · ${sourceFor({sourceId:state.source}).shortLabel||shortText(sourceFor({sourceId:state.source}).titulo,48)}`:'']].filter(([, ,value])=>value);
+    $('#reset-filters').hidden = !filters && !typed;
+    const activeFilters=[['query','Búsqueda',typed?state.query:''],['specialty','Especialidad',state.specialty],['scope','Alcance',({national:'Nacional CCSS',regional:'Regional y de servicio',unverified:'Procedencia por documentar'})[state.scope]],['priority','Atención',priorityLabels[state.priority]],['source','Documento',state.source?`${state.source} · ${sourceFor({sourceId:state.source}).shortLabel||shortText(sourceFor({sourceId:state.source}).titulo,48)}`:'']].filter(([, ,value])=>value);
     $('#active-filter-list').hidden=!activeFilters.length;
     $('#active-filter-list').innerHTML=activeFilters.map(([key,label,value])=>`<button type="button" class="active-filter" data-remove-filter="${key}" aria-label="Quitar filtro de ${esc(label.toLowerCase())}: ${esc(value)}"><span>${esc(label)}: <strong>${esc(value)}</strong></span><span aria-hidden="true">×</span></button>`).join('');
     syncControls();
@@ -1324,7 +1344,10 @@ if (!mountDocumentScreen()) (() => {
       const tokens=id?hit?.match?.tokens:hits.flatMap(item=>item.match?.tokens||[]);
       if(!tokens?.length)return;
       const phrases={
-        hta:['hipertension arterial'],
+        hta:['hipertension arterial'],epoc:['enfermedad pulmonar obstructiva cronica'],acv:['evento cerebrovascular','accidente cerebrovascular'],
+        hpb:['hbp','hiperplasia prostatica benigna','hiperplasia benigna de prostata'],itu:['ivu','infeccion del tracto urinario'],
+        vih:['hiv','virus de inmunodeficiencia humana','virus de la inmunodeficiencia humana'],iam:['infarto agudo de miocardio','infarto agudo del miocardio'],
+        tdah:['deficit de atencion con o sin hiperactividad'],tep:['tromboembolismo pulmonar'],lumbalgia:['lumbago','lumbalgias','dolor lumbar'],
         dm1:['dm 1','dm tipo 1','diabetes tipo i','diabetes tipo 1','diabetes mellitus tipo i','diabetes mellitus tipo 1','diabetes mellitas tipo 1'],
         dm2:['dm 2','dm tipo 2','diabetes tipo ii','diabetes tipo 2','diabetes mellitus tipo ii','diabetes mellitus tipo 2','diabetes mellitus tipo 1 o 2','dm 1 y 2'],
         erc:['enfermedad renal cronica'],asma:['asmaticos','asmaticas','asmatico','asmatica']

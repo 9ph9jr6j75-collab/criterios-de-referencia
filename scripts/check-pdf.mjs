@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {File} from 'node:buffer';
 import vm from 'node:vm';
 import {createTextPdf,normalizePdfText,pdfTextLines} from '../printable-pdf.js';
-import {isCatalogCard,generalRequirementsForCard,specificRequirementsForCard} from '../catalog.js';
+import {isCatalogCard,generalRequirementsForCard,specificRequirementsForCard,normalizedEntries} from '../catalog.js';
 import {edusGuidanceForCard} from '../edus-guidance.js';
 
 const root=path.resolve(import.meta.dirname,'..');
@@ -75,7 +75,7 @@ try{
     const nodes=new Map(),events={},shares=[];let active=false,prints=0;
     const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,disabled:false,textContent:'',innerHTML:'',innerText:full,addEventListener(name,handler){this[name]=handler;}});return nodes.get(id);};
     const nav={userAgent:options?.apple?'iPhone':'Chrome',standalone:Boolean(options?.apple),canShare:()=>options?.supported!==false,share(data){shares.push({active,data});return options?.share?.()||Promise.resolve();}};
-    const context={document:{getElementById:node,title:''},navigator:nav,window:{print(){prints++;}},location:{search:'?id='+encodeURIComponent(selected.id)},sessionStorage:{getItem:()=>JSON.stringify(reviewed?[reviewed]:[])},URLSearchParams,AbortController,File,Promise,createTextPdf,isCatalogCard,generalRequirementsForCard,specificRequirementsForCard,edusGuidanceForCard,APP_RELEASE:release,setTimeout,clearTimeout,console,
+    const context={document:{getElementById:node,title:''},navigator:nav,window:{print(){prints++;}},location:{search:'?id='+encodeURIComponent(selected.id)},sessionStorage:{getItem:()=>JSON.stringify(reviewed?[reviewed]:[])},URLSearchParams,AbortController,File,Promise,createTextPdf,isCatalogCard,generalRequirementsForCard,specificRequirementsForCard,normalizedEntries,edusGuidanceForCard,APP_RELEASE:release,setTimeout,clearTimeout,console,
       fetch:async url=>({ok:true,json:async()=>url.includes('cards')?cards:url.includes('sources')?sources:topics})};
     const script=importless.replace(/^import .*;\n/gm,'').replace(/export /g,'').replace('const createTextPdf=globalThis.createTextPdf;','');
     vm.runInNewContext(script,context);

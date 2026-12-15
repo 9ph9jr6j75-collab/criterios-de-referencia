@@ -20,7 +20,9 @@ export function guideReview(card, saved = {}) {
 
 export function guideClinicalCard(card, review) {
   // La orientación operativa sobre estudios corresponde a la ruta que se está leyendo.
-  return {...card, criteria: [...review.general, ...review.specific].flatMap(section => [...section.notes, ...section.entries.map(entry => entry.text)]),
+  const sections=[...review.general,...review.specific];
+  const pages=[...new Set(sections.flatMap(section=>section.pages))].sort((a,b)=>a-b);
+  return {...card, pages, criteria: sections.flatMap(section => [...section.notes, ...section.entries.map(entry => entry.text)]),
     checklist: [], studies: [], prior: [], notes: [], studiesNote: '', fullText: ''};
 }
 

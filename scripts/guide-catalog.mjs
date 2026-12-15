@@ -89,6 +89,12 @@ export async function compileGuideCatalog(root) {
       (other.relatedCards ||= []).push({id: card.id, sourceId: card.sourceId, pages: link.reversePages || card.pages.slice(0,1), label: card.name});
     }
   }
+  // Una vigencia no confirmada requiere cotejo. No se deduce que haya vencido.
+  for (const source of sources) {
+    if (source.documentStatus==='current' && /^no confirmada\b/i.test(source.vigencia?.trim())) {
+      source.documentStatus='review';
+    }
+  }
   const indexed = createTopicIndex(cards, topics.groups);
   const active = cards.filter(isCatalogCard);
   const activeTopics = indexed.topics.filter(topic => topic.cards.some(isCatalogCard));

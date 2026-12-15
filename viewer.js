@@ -1,5 +1,5 @@
 /* Visor de fuente: una imagen por página; sin motores PDF ni modales. */
-(() => {
+function mountPageViewer(sources,signal) {
  'use strict';
  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
  const sourceId=params.get('source');
@@ -18,7 +18,7 @@
   if(!source)return;page=Math.max(1,Math.min(source.pageCount,Math.floor(Number(n)||1)));
   $('page').value=page;$('previous').disabled=page<=1;$('next').disabled=page>=source.pageCount;
   $('print').disabled=true;
-  const url=new URL(location.href);url.searchParams.set('page',page);if(push)history.pushState({page},'',url);
+  const url=new URL(location.href);url.searchParams.set('page',page);if(push)history.pushState(signal?{page,sourceDepth:history.state.sourceDepth+1}:{page},'',url);
   $('page-image').hidden=true;$('error').hidden=true;$('loading').hidden=false;
   const seq=++loadNumber,img=new Image();clearTimeout(timer);timer=setTimeout(()=>{if(seq===loadNumber)showError()},10000);
   img.onload=()=>{if(seq!==loadNumber)return;const shown=$('page-image');shown.src=img.src;shown.alt='Página '+page+' de '+source.titulo;shown.hidden=false;$('loading').hidden=true;$('error').hidden=true;Promise.resolve(shown.decode?shown.decode():undefined).then(()=>{if(seq===loadNumber){clearTimeout(timer);$('print').disabled=false}}).catch(()=>{if(seq===loadNumber)showError()});};
@@ -29,8 +29,11 @@
  }
  $('previous').addEventListener('click',()=>renderPage(page-1));$('next').addEventListener('click',()=>renderPage(page+1));
  $('page-form').addEventListener('submit',e=>{e.preventDefault();renderPage($('page').value)});$('retry').addEventListener('click',()=>source?renderPage(page,false):location.reload());
- window.addEventListener('popstate',()=>renderPage(new URLSearchParams(location.search).get('page'),false));
- fetchSources().then(sources=>{
+ // Al salir, ignorar las imágenes tardías y desconectar la paginación.
+ signal?.addEventListener('abort',()=>{clearTimeout(timer);loadNumber++;},{once:true});
+ window.addEventListener('popstate',()=>renderPage(new URLSearchParams(location.search).get('page'),false),signal?{signal}:undefined);
+ (sources?Promise.resolve(sources):fetchSources()).then(sources=>{
+  if(signal?.aborted)return;
   source=sources.find(s=>s.id===sourceId&&s.localPdf&&s.pageCount&&s.pageImageBase);
   if(!source)throw Error('unknown source');
   $('title').textContent=source.titulo;$('metadata').textContent=[source.codigo,'Fuente: '+source.alcance,'Vigencia declarada: '+source.vigencia].join(' · ');
@@ -42,4 +45,6 @@
   if(notice){$('notice').textContent=notice;$('notice').hidden=false;}
   renderPage(params.get('page'),false);
  }).catch(()=>{$('title').textContent='Documento no disponible';showError()});
-})();
+}
+if(window.referenceCatalogData)window.ReferencePageViewer=mountPageViewer;
+else mountPageViewer();

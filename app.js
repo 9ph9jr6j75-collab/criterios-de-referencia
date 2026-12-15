@@ -23,7 +23,7 @@ if (!mountDocumentScreen()) (() => {
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     // Retirar el prefijo únicamente ante un código completo. CIE-10 sin código conserva su significado.
-    .replace(/^cie ?10 ?(?=[a-z]\d{2}(?: ?\d)?\b)/,'')
+    .replace(/\bcie ?10 ?(?=[a-z]\d{2}(?: ?\d)?\b)/g,'')
     .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
     .replace(/\bd m ?([12])\b/g,'dm$1');
   const arr = value => Array.isArray(value) ? value.filter(x => x !== null && x !== undefined) : value ? [value] : [];
@@ -63,6 +63,7 @@ if (!mountDocumentScreen()) (() => {
     pendingDocumentChoice: '',
     review: null, previousReview: null, returnReview: null,
     query: typeof saved.query==='string' ? saved.query : '', specialty: saved.specialty || '', scope: saved.scope || '',
+    titlesOnly:saved.titlesOnly===true, byText:saved.byText===true,
     priority: saved.priority || '', source: saved.source || '', mode: saved.mode || 'all',
     sort: saved.sort || (norm(saved.query)?'relevance':'name'), filtersOpen: saved.filtersOpen === true,
     scroll: Number(saved.scroll) || 0, ready: false, currentId: '', detailTab: 'summary',
@@ -144,7 +145,7 @@ if (!mountDocumentScreen()) (() => {
   function saveCatalog(scroll = state.scroll) {
     state.scroll = scroll;
     safeWrite(sessionStorage, `${STORE}:catalog`, {
-      query:state.query,specialty:state.specialty,scope:state.scope,priority:state.priority,source:state.source,
+      query:state.query,titlesOnly:state.titlesOnly,byText:state.byText,specialty:state.specialty,scope:state.scope,priority:state.priority,source:state.source,
       mode:state.mode,sort:state.sort,filtersOpen:state.filtersOpen,scroll:state.scroll,visible:state.visible
     });
   }
@@ -259,7 +260,7 @@ if (!mountDocumentScreen()) (() => {
   // Los identificadores de documento solo se consultan con el filtro de fuente.
   function topicHint(code) {
     return new Map([['n20','litiasis renal'],['n200','litiasis renal'],
-      ['m545','lumbalgia'],['m542','dolor cervical']]).get(code)||'';
+      ['m545','lumbalgia'],['m542','dolor cervical'],['e11','diabetes']]).get(code)||'';
   }
   function filterCards(overrides = {}) {
     const selected = {...state,...overrides};
@@ -273,7 +274,7 @@ if (!mountDocumentScreen()) (() => {
       .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:[...new Set(value.split(' ').filter(Boolean))]}));
     const exactWord = new Set(['acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
-    const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{3}$/.test(t);
+    const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{2,4}$/.test(t);
     const matches=(idx,t)=>idx.words.has(t) || (!isWhole(t) && idx.full.includes(t));
     const scores = new Map();
     const scoreMatch=(index,search)=>{
@@ -324,12 +325,13 @@ if (!mountDocumentScreen()) (() => {
     const topic=card.topic;
     const members=state.source?card.matchingCards:state.scope?card.allCards.filter(item=>scopeType(item)===state.scope):card.allCards;
     const multiple=members.length>1;
-    const matchLabel=card.match?.kind==='body'?'Mención en el texto':card.match?.kind==='specialty'?'Coincide con la especialidad':'';
+    const matchLabel=({body:'Mención en el texto',specialty:'Coincide con la especialidad',alias:'Término asociado'})[card.match?.kind]||'';
     const preferred=state.preferred;
     const inOrder=member=>preferred==='htfc'?['R02','R03'].includes(member.sourceId):scopeType(member)===preferred;
     const hasPreferred=!preferred||members.some(inOrder);
     const noPreferred=hasPreferred||state.source||state.scope?'':preferred==='national'?'Este tema solo tiene fuentes regionales o de servicio.':preferred==='regional'?'Este tema solo tiene fuentes nacionales.':'Sin fuente propia del Hospital Tony Facio para este tema.';
     const ids=[...new Set([...members].sort((a,b)=>Number(inOrder(b))-Number(inOrder(a))).map(m=>m.sourceId))];
+    const origin=card.sharedName?multiple?ids.join(' · '):card.sourceId+' · '+pageLabel(card):'';
     const source = sourceFor(card), priority = cardPriorityType(card);
     const coverage=generalRequirementsCoverage(card.matchingCards,state.cards);
     const favoriteId=card.allCards.find(member=>state.favorites.has(member.id))?.id, favorite=Boolean(favoriteId);
@@ -342,7 +344,7 @@ if (!mountDocumentScreen()) (() => {
 
     const priorityLabel = priority === 'urgent' ? 'Urgencias' : priority === 'priority' ? 'Atención prioritaria' : priority === 'routine' ? 'A cupo' : priority === 'mixed' ? 'Ver prioridad según el caso' : '';
     const badges=multiple?`<span class="badge">${label}</span><span class="badge badge-choice">${sourceCount>1?'Elegir documento':'Elegir apartado'}</span>`:`${statusBadge(source,card)}${priorityLabel ? `<span class="badge badge-${priority}">${priorityLabel}</span>`:''}`;
-    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${matchLabel?`<span class="match-label">${esc(matchLabel)}</span>`:''}${noPreferred?`<p class="other-scope">${esc(noPreferred)}</p>`:''}${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Cada apartado conserva sus propios criterios.'}</p>`:''}${extraSources}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc(ids.join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
+    return `<article class="result-card"><a class="card-main" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}"><div class="card-specialty"><span class="specialty-dot"></span>${esc(topic.specialty)}</div><h3>${esc(topic.name)}</h3>${origin?`<span class="match-source">${esc(origin)}</span>`:''}${matchLabel?`<span class="match-label">${esc(matchLabel)}</span>`:''}${noPreferred?`<p class="other-scope">${esc(noPreferred)}</p>`:''}${excerpt ? `<p class="card-excerpt">${esc(shortText(excerpt,185))}</p>` : ''}<div class="card-badges">${badges}</div>${coverage.label?`<p class="requirements-included">${icon('check')}${esc(coverage.label)}</p>`:''}${multiple?`<p class="topic-source-summary">${matchedCount<members.length?`${matchedCount} de ${members.length} apartados coinciden con los filtros.`:'Cada apartado conserva sus propios criterios.'}</p>`:''}${extraSources}</a><button type="button" class="favorite-toggle${favorite?' is-favorite':''}" data-favorite="${esc(favoriteId||card.id)}" aria-label="${favorite?'Quitar de favoritas':'Guardar en favoritas'}: ${esc(topic.name)}" aria-pressed="${favorite}">${icon('star')}</button><div class="card-footer"><span>${multiple?esc(ids.join(' · ')):`${esc(card.sourceId)} · ${esc(pageLabel(card))}`}</span><a class="open-card" href="#ficha/${encodeURIComponent(card.id)}" data-card-link="${esc(card.id)}">${multiple?'Consultar criterios':'Revisar ficha'} ${icon('arrow')}</a></div></article>`;
   }
   function renderSpecialtyGeneral(cards) {
     const panel=$('#specialty-general');
@@ -373,7 +375,29 @@ if (!mountDocumentScreen()) (() => {
     if(!norm(state.query)){state.finalizeSearch=null;state.countedQuery='';}
     if (!state.ready) return;
     syncSortOptions();
-    if (!append) {state.filtered = filterCards();state.renderedQuery=norm(state.query);}
+    if (!append) {
+      const results=filterCards();
+      state.renderedQuery=norm(state.query);
+      // Aplicar la elección a los temas completos antes de paginar, sin alterar
+      // las fuentes, el orden elegido ni la consulta escrita.
+      const titles=results.filter(hit=>hit.match?.kind==='title');
+      const others=results.length-titles.length;
+      const mixed=titles.length>0&&others>0;
+      if(!mixed)state.titlesOnly=false;
+      state.filtered=state.titlesOnly?titles:results;
+      $('#match-options').hidden=!mixed;
+      $('#match-breakdown').textContent=titles.length+' en títulos · '+others+(others===1?' coincidencia adicional':' coincidencias adicionales');
+      const button=$('#titles-only');
+      button.hidden=!mixed;
+      button.setAttribute('aria-pressed',String(state.titlesOnly));
+      button.textContent=state.titlesOnly?'Ver todos ('+results.length+')':'Solo títulos ('+titles.length+')';
+      const names=new Map();
+      for(const hit of results){
+        const key=norm(hit.topic.name),previous=names.get(key);
+        if(previous)previous.sharedName=hit.sharedName=true;
+        else names.set(key,hit);
+      }
+    }
     const grid = $('#results-grid'), visible = state.filtered.slice(0,state.visible);
     grid.innerHTML = visible.map(cardHTML).join('');
     state.reading?.mark(grid,visible);
@@ -386,8 +410,11 @@ if (!mountDocumentScreen()) (() => {
     $('#result-count').textContent = general.length?`${count.toLocaleString('es-CR')} ${count===1?'tema':'temas'} · ${general.length} ${general.length===1?'documento de requisitos generales':'documentos de requisitos generales'}`:count === 1 ? '1 tema disponible' : `${count.toLocaleString('es-CR')} temas${count !== total ? ' encontrados' : ' disponibles'}`;
     $('#empty-state').hidden = count > 0; grid.hidden = count === 0;
     const expansion=state.filtered.find(item=>item.match?.expansion)?.match?.expansion?.replace(/\bhipertension\b/g,'hipertensión');
-    $('#match-note').hidden=!expansion;
-    $('#match-note').textContent=expansion?'También se buscaron coincidencias con «'+expansion+'».':'';
+    const notes=[];
+    if(state.byText&&count)notes.push('Resultados por texto. La sugerencia temática no confirma una equivalencia clínica ni un código CIE-10.');
+    if(expansion)notes.push('También se buscaron coincidencias con «'+expansion+'».');
+    $('#match-note').hidden=!notes.length;
+    $('#match-note').textContent=notes.join(' ');
     const otherScopes=!count && state.scope ? filterCards({scope:''}) : [];
     const otherSources=!count && state.source ? filterCards({source:''}) : [];
     const otherDocuments=!count&&state.source&&state.scope&&!otherScopes.length&&!otherSources.length
@@ -402,8 +429,11 @@ if (!mountDocumentScreen()) (() => {
     // Una errata puede ser parte de un título compuesto. Solo proponer
     // correcciones presentes en el catálogo, sin modificar la consulta.
     const typed=norm(state.query);
+    const codes=typed.match(/\b[a-z]\d{2,4}\b/g)||[];
+    const sugar=/^(?:azucar|glucosa|glicemia|glucemia) (?:alta|elevada)$/.test(typed);
+    state.suggestByText=false;
     let suggestion='';
-    if(!count&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&typed.length<=72&&/[a-z]{5}/.test(typed)){
+    if(!count&&!codes.length&&!sugar&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&typed.length<=72&&/[a-z]{5}/.test(typed)){
       const oneEdit=(a,b)=>{
         if(Math.abs(a.length-b.length)>1||a===b)return false;
         if(a.length<b.length)[a,b]=[b,a];
@@ -469,15 +499,21 @@ if (!mountDocumentScreen()) (() => {
     if(!count && typed.length===1){
       $('#empty-title').textContent='Complete la búsqueda';
       $('#empty-copy').textContent='Escriba al menos dos caracteres para buscar un término o código.';
-    }else if(!count && /^[a-z]\d{2,4}$/.test(typed) && !state.rescueSearch && !otherScopes.length && !otherSources.length && !otherDocuments.length && !withoutPriority){
-      $('#empty-title').textContent='No se encontró ese código en esta selección';
-      $('#empty-copy').textContent='Se buscan los códigos escritos en las fichas. La cobertura de CIE-10 es parcial. También puede probar con el nombre del tema. Los identificadores de documentos se seleccionan con el filtro Documento.';
-      const hint=topicHint(typed);
-      if(hint && filterCards({query:hint}).length){
+    }else if(!count && (codes.length===1||sugar) && !state.rescueSearch && !otherScopes.length && !otherSources.length && !otherDocuments.length && !withoutPriority){
+      // Si se escribió un término junto al código, prevalece ese texto. No
+      // sustituirlo por otro tema ni eliminar los filtros sin que se solicite.
+      const term=typed.split(' ').filter(token=>token!==codes[0]).join(' ');
+      const hint=sugar?'diabetes':term||topicHint(typed);
+      const alternatives=hint&&hint.length<=72&&/[a-z]{2}/.test(hint)?filterCards({query:hint}).length:0;
+      $('#empty-title').textContent=sugar?'Sin coincidencias para esta expresión':term?'No se encontró la combinación de código y texto':'No se encontró ese código en esta selección';
+      $('#empty-copy').textContent=sugar?'Puede consultar temas relacionados. Esta sugerencia no establece un diagnóstico.':
+        'La cobertura de CIE-10 es parcial. Los identificadores de documentos se consultan con el filtro Documento. La ausencia de resultados no descarta un criterio de referencia.';
+      if(alternatives){
+        state.suggestByText=true;
         $('#empty-suggestion').hidden=false;
         $('#empty-suggestion').value=hint;
-        $('#empty-suggestion').textContent='Buscar por texto «'+hint+'»';
-        $('#empty-copy').textContent+=' La sugerencia temática no acredita una asociación oficial con ese código.';
+        $('#empty-suggestion').textContent='Buscar por texto «'+hint+'» ('+countText(alternatives)+')';
+        if(!sugar)$('#empty-copy').textContent+=' La sugerencia temática no acredita una asociación oficial con ese código.';
       }
     }
     $('#load-more').hidden = count <= state.visible;
@@ -1040,11 +1076,13 @@ if (!mountDocumentScreen()) (() => {
     }
   }
   function resetFilters() {
+    state.titlesOnly=false;state.byText=false;
     state.query='';state.specialty='';state.scope='';state.priority='';state.source='';state.visible=PAGE_SIZE;
     syncControls();renderCatalog();saveCatalog(0);
   }
   function removeFilter(key) {
     if(!['query','specialty','scope','priority','source'].includes(key))return;
+    if(key==='query'){state.titlesOnly=false;state.byText=false;}
     state[key]='';state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);
   }
   function showSource(link) {
@@ -1103,8 +1141,19 @@ if (!mountDocumentScreen()) (() => {
     }else if(activeSource)closeSource();
   });
   function attachEvents() {
-    $('#search').addEventListener('input',event=>{const hadQuery=Boolean(norm(state.query));state.query=event.target.value;measureSearch();if(!hadQuery&&norm(state.query))state.sort='relevance';state.visible=PAGE_SIZE;clearTimeout(state.debounce);state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);});
-    $('#clear-search').addEventListener('click',()=>{state.query='';state.visible=PAGE_SIZE;$('#search').value='';renderCatalog();saveCatalog(0);$('#search').focus();});
+    $('#search').addEventListener('input',event=>{
+      const hadQuery=Boolean(norm(state.query));
+      state.titlesOnly=false;state.byText=false;
+      state.query=event.target.value;measureSearch();
+      if(!hadQuery&&norm(state.query))state.sort='relevance';
+      state.visible=PAGE_SIZE;clearTimeout(state.debounce);
+      state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);
+    });
+    $('#clear-search').addEventListener('click',()=>{removeFilter('query');$('#search').focus();});
+    $('#titles-only').addEventListener('click',()=>{
+      state.titlesOnly=!state.titlesOnly;state.visible=PAGE_SIZE;
+      renderCatalog();saveCatalog(0);
+    });
     for(const [id,key] of [['specialty-filter','specialty'],['scope-filter','scope'],['priority-filter','priority'],['source-filter','source'],['sort-order','sort']]) $('#'+id).addEventListener('change',event=>{state[key]=event.target.value;state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);});
     $('#source-preference').addEventListener('change',event=>{
       state.preferred=event.target.value;
@@ -1119,6 +1168,7 @@ if (!mountDocumentScreen()) (() => {
     });
     $('#empty-remove-source').addEventListener('click',()=>removeFilter('source'));
     $('#empty-suggestion').addEventListener('click',event=>{
+      state.byText=state.suggestByText;state.titlesOnly=false;
       state.query=event.currentTarget.value;measureSearch();state.sort='relevance';state.visible=PAGE_SIZE;
       renderCatalog();saveCatalog(0);
     });

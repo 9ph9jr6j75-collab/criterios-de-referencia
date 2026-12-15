@@ -1,5 +1,6 @@
 import {APP_RELEASE} from './release.js';
 import {mountDocumentScreen} from './document-screen.js';
+import {DOCUMENT_PAGES} from './document-pages.js';
 import {shareCard} from './share-card.js';
 import {printCard} from './print-session.js';
 import {checklistEntries} from './print.js';
@@ -18,7 +19,11 @@ if (!mountDocumentScreen()) (() => {
   const $ = (selector, base = document) => base.querySelector(selector);
   const $$ = (selector, base = document) => [...base.querySelectorAll(selector)];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Una sola forma para el índice y la búsqueda. No se toca el texto de la fuente.
+  const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
+    .replace(/\bd m ?([12])\b/g,'dm$1');
   const arr = value => Array.isArray(value) ? value.filter(x => x !== null && x !== undefined) : value ? [value] : [];
   const textOf = value => typeof value === 'object' && value ? String(value.text ?? value.label ?? '') : String(value ?? '');
   // Algunos navegadores bloquean incluso el acceso a window.localStorage.
@@ -246,7 +251,6 @@ if (!mountDocumentScreen()) (() => {
     // Conservar el texto escrito por el usuario. Solo se simplifica la clave
     // de búsqueda de códigos y siglas que también constan en el catálogo.
     const query = norm(selected.query)
-      .replace(/\b([a-z]\d\d) (\d)\b/g,'$1$2')
       .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:ii|2)\b/g,'dm2')
       .replace(/\b(?:diabetes(?: mellitus)? |dm ?)(?:tipo )?(?:i|1)\b/g,'dm1')
       .replace(/\bh t a\b/g,'hta').replace(/\be r c\b/g,'erc')
@@ -255,21 +259,21 @@ if (!mountDocumentScreen()) (() => {
       .replace(/\bcefaleas\b/g,'cefalea')
       .replace(/\bnodulos\b/g,'nodulo')
       .replace(/\btiroideos\b/g,'tiroideo')
-      .replace(/\blumbalgias\b/g,'lumbalgia');
+      .replace(/\b(?:dolor(?:es)? lumbar(?:es)?|lumbalgias?)\b/g,'lumbalgia');
     const expanded = query.replace(/\bsangre en (?:la )?orina\b/g,'hematuria')
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
-      .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension')
-      .replace(/\bdolor(?:es)? lumbar(?:es)?\b/g,'lumbalgia');
+      .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:value.split(' ').filter(Boolean)}));
     const exactWord = new Set(['asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
-    const matches=(idx,t)=>exactWord.has(t) ? idx.words.has(t) : idx.full.includes(t);
+    const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{3}$/.test(t);
+    const matches=(idx,t)=>isWhole(t) ? idx.words.has(t) : idx.full.includes(t);
     const scores = new Map();
     const scoreMatch=(index,search)=>{
       const {tokens,value}=search;
       if(!tokens.every(t=>matches(index,t)))return null;
       const headings=[index.heading,index.title,index.shortHeading];
       const exact=headings.includes(value);
-      const direct=exact||headings.some(title=>tokens.every(t=>exactWord.has(t)?title.split(' ').includes(t):title.includes(t)));
+      const direct=exact||headings.some(title=>tokens.every(t=>isWhole(t)?title.split(' ').includes(t):title.includes(t)));
       const titleScore=exact?1200:headings.some(title=>title.startsWith(value))?900:direct?750:0;
       // Distinguir una coincidencia de título de una mención incidental en el cuerpo.
       const kind=direct?'title':tokens.every(t=>index.aliases.includes(t))?'alias':tokens.every(t=>index.specialty.includes(t))?'specialty':'body';
@@ -472,7 +476,17 @@ if (!mountDocumentScreen()) (() => {
     if(wasFavorite)members.forEach(card=>state.favorites.delete(card.id));else state.favorites.add(id);
     safeWrite(localStorage, `${STORE}:favorites`, [...state.favorites]); updateFavoriteCounts();
     if (!$('#detail-screen').hidden) updateDetailFavorite();
-    if (!$('#catalog-screen').hidden) renderCatalog();
+    if (!$('#catalog-screen').hidden) {
+      // Al repintar se pierde el botón que tenía el foco. Si se quitó el último
+      // elemento de Favoritas, elegir el anterior o la pestaña ya activa.
+      const selector='#results-grid [data-favorite]';
+      const position=$$(selector).indexOf(document.activeElement);
+      renderCatalog();
+      if(position>=0){
+        const buttons=$$(selector);
+        (buttons[Math.min(position,buttons.length-1)]||$('#tab-favorites'))?.focus({preventScroll:buttons.length>0});
+      }
+    }
     announce(!wasFavorite ? 'Tema guardado en favoritas.' : 'Tema retirado de favoritas.');
   }
   function updateDetailFavorite() {
@@ -519,7 +533,7 @@ if (!mountDocumentScreen()) (() => {
     return new Set(checklistEntries(card,state.review.groups[id] || []).filter(entry=>entry.reviewed).map(entry=>entry.id));
   }
   function checklist(card) {
-    return arr(card.checklist).map((entry,index) => typeof entry === 'string' ? {id:`c${index+1}`,text:entry,requirement:'source'} : {...entry,id:entry.id || `c${index+1}`,text:entry.text || entry.label || ''}).filter(entry => entry.text);
+    return reviewBuckets(card).flatMap(bucket=>bucket.entries);
   }
   function reviewGroups(card) {
     return [...generalRequirementsForCard(card,state.cards).map(item=>({card:item,general:true})),{card:specificRequirementsForCard(card),general:false}].map(group=>({...group,entries:checklist(group.card),checked:getChecked(group.card.id,card.id)}));
@@ -903,7 +917,11 @@ if (!mountDocumentScreen()) (() => {
     const sections=groups.map(group=>{
       const pending=group.entries.filter(item=>!group.checked.has(item.id));
       const title=group.general?'REQUISITOS GENERALES':'CRITERIOS DE ESTA FICHA';
-      const body=pending.length?pending.map(item=>`- ${item.text}${item.requirement==='desirable'?' (deseable según la fuente)':item.requirement==='conditional'?' (según el caso)':''}`).join('\n'):group.entries.length?'Las casillas de este apartado están marcadas como revisadas.':'Este apartado no tiene casillas separadas. Revise el texto de la fuente antes de enviar.';
+      const labels={required:'Obligatorio en la fuente',desirable:'Deseable según la fuente',conditional:'Según el caso o la condición descrita'};
+      const body=pending.length?pending.map(item=>{
+        const label=labels[item.sourceRequirement||item.requirement];
+        return `- ${item.text}${label?' ('+label+')':''}`;
+      }).join('\n'):group.entries.length?'Las casillas de este apartado están marcadas como revisadas.':'Este apartado no tiene casillas separadas. Revise el texto de la fuente antes de enviar.';
       return `${title}: ${group.card.name}\nFuente ${group.card.sourceId}. ${pageLabel(group.card)}.\n${body}`;
     });
     return [`ASPECTOS PENDIENTES DE REVISAR O DOCUMENTAR`,`${card.specialty}: ${card.name}`,'',sections.join('\n\n'),'',`Las casillas sin marcar indican aspectos pendientes de revisión en esta sesión. No prueban que falte información en una referencia ni que todos los criterios se apliquen al caso. Las marcas no certifican pertinencia clínica.`,edusGuidanceForCard(card,state.cards)?'ORIENTACIÓN OPERATIVA SOBRE ESTUDIOS EN EDUS\n'+edusGuidanceForCard(card,state.cards).body+'\n'+edusGuidanceForCard(card,state.cards).scopeNote+(edusGuidanceForCard(card,state.cards).originalsNote?'\n'+edusGuidanceForCard(card,state.cards).originalsNote:''):'',`Fuente: ${source.titulo}`].join('\n');
@@ -1007,6 +1025,61 @@ if (!mountDocumentScreen()) (() => {
     if(!['query','specialty','scope','priority','source'].includes(key))return;
     state[key]='';state.visible=PAGE_SIZE;renderCatalog();saveCatalog(0);
   }
+  function showSource(link) {
+    if(activeSource)return;
+    const panel=document.createElement('div');
+    panel.id='source-screen';
+    panel.innerHTML=DOCUMENT_PAGES.source.body;
+    const style=sourceStyle;
+    const styles=$$('link[rel="stylesheet"]').filter(item=>item!==style&&!item.disabled&&!/\/(?:theme|pdf-actions)\.css$/.test(item.href));
+    const siblings=[...document.body.children].filter(node=>!node.hidden&&!node.matches('script,dialog'));
+    const lifetime=new AbortController();
+    activeSource={panel,style,styles,siblings,lifetime,title:document.title,scroll:scrollY,link};
+    document.title=DOCUMENT_PAGES.source.title;
+    siblings.forEach(node=>node.hidden=true);
+    styles.forEach(item=>item.disabled=true);
+    style.media='all';
+    document.body.append(panel);
+    const back=$('#return',panel);
+    back.href='./'+(new URLSearchParams(location.search).get('return')||'');
+    back.addEventListener('click',event=>{
+      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      history.go(-history.state.sourceDepth);
+    });
+    window.scrollTo(0,0);
+    back.focus({preventScroll:true});
+    import('./viewer.js').then(()=>{
+      if(!lifetime.signal.aborted)window.ReferencePageViewer(state.sources,lifetime.signal);
+    }).catch(()=>{
+      if(lifetime.signal.aborted)return;
+      $('#loading',panel).hidden=true;
+      $('#error',panel).hidden=false;
+      $('#title',panel).textContent='No se pudo iniciar el visor';
+      $('#retry',panel).onclick=()=>location.reload();
+    });
+  }
+  function closeSource() {
+    const view=activeSource;
+    activeSource=null;
+    safeWrite(sessionStorage,`${STORE}:returnDetail`,null);
+    view.lifetime.abort();
+    $('#pdf-action-dialog[open]')?.close();
+    view.panel.remove();
+    view.style.media='not all';
+    view.styles.forEach(item=>item.disabled=false);
+    view.siblings.forEach(node=>node.hidden=false);
+    document.title=view.title;
+    view.link?.focus({preventScroll:true});
+    window.scrollTo(0,view.scroll);
+  }
+  // popstate también se dispara al paginar o deshacer una navegación.
+  // El montaje y el desmontaje deben ocurrir una sola vez por visita.
+  window.addEventListener('popstate',event=>{
+    if(event.state?.sourceDepth && new URLSearchParams(location.search).get('screen')==='source'){
+      if(!activeSource)showSource();
+    }else if(activeSource)closeSource();
+  });
   function attachEvents() {
     $('#search').addEventListener('input',event=>{const hadQuery=Boolean(norm(state.query));state.query=event.target.value;measureSearch();if(!hadQuery&&norm(state.query))state.sort='relevance';state.visible=PAGE_SIZE;clearTimeout(state.debounce);state.debounce=setTimeout(()=>{renderCatalog();saveCatalog(0);},120);});
     $('#clear-search').addEventListener('click',()=>{state.query='';state.visible=PAGE_SIZE;$('#search').value='';renderCatalog();saveCatalog(0);$('#search').focus();});
@@ -1063,6 +1136,17 @@ if (!mountDocumentScreen()) (() => {
         }else chooseDocument(sourceChoice.dataset.sourceChoice);
         return;
       }
+      const sourceLink=plainClick&&event.button===0&&event.target.closest('a[href^="./?screen=source&"]');
+      if(sourceLink&&!activeSource&&!sourceLink.target&&!sourceStyle.dataset.failed){
+        if(state.currentId){
+          saveDetailReading();
+          safeWrite(sessionStorage,`${STORE}:returnDetail`,{id:state.currentId,review:state.previousReview?null:state.review});
+        }
+        history.pushState({sourceDepth:1},'',sourceLink.href);
+        event.preventDefault();
+        showSource(sourceLink);
+        return;
+      }
       if(plainClick&&state.lastScreen==='info'&&event.target.closest('a[data-source-action="pages"]')){
         const link=event.target.closest('a[data-source-action="pages"]');
         safeWrite(sessionStorage,`${STORE}:returnInfo`,{hash:location.hash,scrollY:window.scrollY,href:link.href,top:link.getBoundingClientRect().top});
@@ -1081,10 +1165,15 @@ if (!mountDocumentScreen()) (() => {
       if(event.target.closest('[data-copy-email]')){copyText(REPORT_EMAIL,'Correo de contacto copiado.');return;}
       if(event.target.closest('[data-copy-report]')){const card=state.cards.find(item=>item.id===state.currentId);copyText(reportText(card),'Datos del reporte copiados. Complete su observación en el correo.');return;}
     });
-    document.addEventListener('keydown',event=>{if(event.key==='/'&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)&&!event.metaKey&&!event.ctrlKey&&!event.altKey){event.preventDefault();if($('#catalog-screen').hidden)location.hash='';requestAnimationFrame(()=>$('#search').focus());}});
-    window.addEventListener('hashchange',handleRoute);
-    window.addEventListener('pagehide',()=>{if(!$('#catalog-screen').hidden)saveCatalog(window.scrollY);else saveDetailReading();});
-    window.addEventListener('pageshow',event=>{if(event.persisted&&state.ready){
+    document.addEventListener('keydown',event=>{if(!activeSource&&event.key==='/'&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)&&!event.metaKey&&!event.ctrlKey&&!event.altKey){event.preventDefault();if($('#catalog-screen').hidden)location.hash='';requestAnimationFrame(()=>$('#search').focus());}});
+    window.addEventListener('hashchange',event=>{
+      if(activeSource)return;
+      const old=new URL(event.oldURL);
+      if(old.searchParams.get('screen')==='source'&&old.searchParams.get('return')===location.hash)return;
+      handleRoute();
+    });
+    window.addEventListener('pagehide',()=>{if(activeSource)return;if(!$('#catalog-screen').hidden)saveCatalog(window.scrollY);else saveDetailReading();});
+    window.addEventListener('pageshow',event=>{if(event.persisted&&state.ready&&!activeSource){
       if(!$('#catalog-screen').hidden){syncControls();renderCatalog();}
       if(state.currentId){
         const card=state.cards.find(c=>c.id===state.currentId);if(card)updateChecklist(card);
@@ -1284,6 +1373,15 @@ if (!mountDocumentScreen()) (() => {
     }
     return {mark,restoreSource};
   }
+  // El visor abierto desde el catálogo usa los nodos de la misma pestaña.
+  // Una dirección externa directa sigue entrando por mountDocumentScreen.
+  const sourceStyle=document.createElement('link');
+  sourceStyle.rel='stylesheet';
+  sourceStyle.href='viewer.css';
+  sourceStyle.media='not all';
+  sourceStyle.addEventListener('error',()=>{sourceStyle.dataset.failed='1';},{once:true});
+  document.head.append(sourceStyle);
+  let activeSource=null;
   state.reading=readingTools();
   renderUpdateDate();attachEvents();updateNetwork();loadData();installServiceWorker();
 })();

@@ -1,5 +1,5 @@
 import { APP_RELEASE } from './release.js';
-import { isCatalogCard, generalRequirementsForCard, specificRequirementsForCard } from './catalog.js';
+import { isCatalogCard, generalRequirementsForCard, specificRequirementsForCard, normalizedEntries } from './catalog.js';
 import { createTextPdf } from './printable-pdf.js';
 import { edusGuidanceForCard } from './edus-guidance.js';
 import { guideReview, guideClinicalCard } from './referral-guide.js';
@@ -19,11 +19,10 @@ export function generalRequirements(card, cards) {
 
 export function checklistEntries(card, checked = []) {
   const checkedIds = new Set(arr(checked));
-  return arr(card.checklist).map((entry, index) => {
-    const item = typeof entry === 'string' ? { text: entry } : entry;
-    const id = item.id || `c${index + 1}`;
-    return { id, text: textOf(item), requirement: item.requirement || item.type || 'source', reviewed: checkedIds.has(id) || arr(item.legacyIds).some(oldId => checkedIds.has(oldId)) };
-  }).filter(item => item.text);
+  return normalizedEntries(card).map(item=>({
+    id:item.id, text:item.text, requirement:item.sourceRequirement||item.requirement,
+    reviewed:checkedIds.has(item.id)||arr(item.legacyIds).some(oldId=>checkedIds.has(oldId))
+  }));
 }
 
 export function updateLabel(release) {

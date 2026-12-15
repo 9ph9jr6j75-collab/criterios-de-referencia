@@ -1,28 +1,8 @@
+import {comparisonText, normalizedEntries} from './catalog.js';
 /* Una sola lectura operativa; el texto documental completo se conserva aparte. */
 const arr = value => Array.isArray(value) ? value.filter(item => item !== null && item !== undefined) : value ? [value] : [];
 const textOf = value => value && typeof value === 'object' ? String(value.text ?? value.label ?? '') : String(value ?? '');
 const genericGeneralNote = 'Incluir los datos generales, antecedentes y examen físico que establece la fuente.';
-
-// No se eliminan signos, cifras, unidades, tildes ni cláusulas. Solo se ignora
-// el espacio de presentación y el prefijo que añade la propia herramienta.
-function comparisonText(value) {
-  return textOf(value).normalize('NFC').replace(/\s+/g, ' ').trim()
-    .replace(/^Documentar el criterio de referencia aplicable:\s*/i, '');
-}
-
-function normalizedEntries(card) {
-  const studies = arr(card?.studies);
-  return arr(card?.checklist).map((entry, index) => {
-    const item = typeof entry === 'string' ? {text: entry} : {...entry};
-    const text = item.text || item.label || '';
-    const requirement = item.requirement || item.type || 'source';
-    const study = studies.find(value => comparisonText(value) === comparisonText(text));
-    // El antiguo resumen mostraba el tipo del estudio. Se conserva en la misma
-    // fila cuando la casilla todavía tiene la etiqueta genérica "source".
-    const sourceRequirement = requirement === 'source' && ['required', 'conditional', 'desirable'].includes(study?.type) ? study.type : null;
-    return {...item, id: item.id || `c${index + 1}`, text, requirement, ...(sourceRequirement ? {sourceRequirement} : {})};
-  }).filter(entry => entry.text);
-}
 
 function entryGroup(card, entry) {
   if (card?.inlineGeneral || card?.category === 'general' || /^requisitos generales/i.test(card?.name || '') || entry.kind === 'general') {

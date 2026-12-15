@@ -16,6 +16,7 @@ const body=name=>{
  if(name==='app.js')return 'const $=s=>document.querySelector(s),VERSION="1.7.0",UPDATED_LABEL="prueba";\n'+install+'\ninstallServiceWorker();';
  if(name==='release.js')return 'export const APP_RELEASE={version:"1.7.0",buildId:"simulada"};';
  if(['styles.css','mobile.css','theme.css','local-documents.js','icon-maskable.svg','manifest.webmanifest'].includes(name))return read(name);
+ if(name==='data/cards.json')return JSON.stringify([{id:'ficha-de-prueba'}]);
  if(name==='data/downloads.json')return JSON.stringify({[pageName]:digest('nueva')});
  if(name.endsWith('.json'))return '{}';
  return '/* recurso de prueba */';
@@ -23,14 +24,17 @@ const body=name=>{
 const worker=source.replace('const BUILD = null;', 'const BUILD = '+JSON.stringify({buildId:'simulada',hashes:Object.fromEntries(base.map(n=>[n,digest(body(n))]))})+';');
 let ok=false,returns=0,broken=false,later=false;
 const nextRelease=body('release.js').replace('simulada','segunda');
-const nextWorker=worker.replace('simulada','segunda').replace(digest(body('release.js')),digest(nextRelease));
+const nextCards=JSON.stringify([{id:'segunda-ficha'}]);
+const nextWorker=worker.replace('simulada','segunda').replace(digest(body('release.js')),digest(nextRelease))
+  .replace(digest(body('data/cards.json')),digest(nextCards));
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1)||'index.html';res.setHeader('Content-Type',mime(name));res.setHeader('Cache-Control','no-cache');
  if(name==='setup'){res.setHeader('Content-Type','text/html');return res.end('<title>Inicio</title>');}
- if(name==='sw.js')return res.end(later?nextWorker:broken?worker.replaceAll('simulada','erronea'):worker);
+ if(name==='sw.js')return res.end(later?nextWorker:worker);
+ if(later&&name==='data/cards.json')return res.end(nextCards);
  if(later&&name==='release.js')return res.end(nextRelease);
  if(name===pageName){returns++;return res.end(ok?'nueva':'fallo');}
- if(broken&&name==='catalog.js'){res.statusCode=503;return res.end('error');}
+ if(broken&&name==='catalog.js'){res.destroy();return;}
  if(!base.includes(name)){res.statusCode=404;return res.end('sin recurso');}
  return res.end(body(name));
 });
@@ -48,6 +52,7 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await page.waitForFunction(()=>document.querySelector('#renewal-message').textContent.includes('Queda un archivo')&&!document.querySelector('#renewal-message').textContent.includes('Verificando'));
  assert(returns>0);
+ assert.deepEqual(await page.evaluate(async()=>await (await fetch('data/cards.json')).json()),[{id:'ficha-de-prueba'}]);
  assert.equal(await page.evaluate(async name=>(await fetch(name)).status,pageName),503);
  const original=await page.evaluate(async key=>{const cache=await caches.open(key);const saved=(await cache.keys()).find(req=>req.url.includes('.pendiente?'));return (await cache.match(saved)).text()},key);
  assert.equal(original,'anterior');
@@ -64,15 +69,30 @@ const server=http.createServer((req,res)=>{
  await context.setOffline(true);
  assert.equal(await page.evaluate(async name=>(await fetch(name)).text(),pageName),'nueva');
  console.log('✓ Reintento y lectura posterior sin conexión.');
- broken=true;
+ // M12. Cortar una descarga indispensable durante el cambio de catálogo.
+ later=true;broken=true;
  await context.setOffline(false);
  await page.waitForFunction(()=>!document.querySelector('#edition-warning').hidden);
- console.log('✓ Falla del núcleo visible.');
+ assert(await page.evaluate(async name=>await caches.has(name),key));
+ assert.equal(await page.evaluate(async()=>navigator.serviceWorker.controller.state),'activated');
+ assert.deepEqual(await page.evaluate(async()=>await (await fetch('data/cards.json')).json()),[{id:'ficha-de-prueba'}]);
+ console.log('✓ Falla del núcleo visible con la edición previa activa.');
  // El navegador conserva el controlador previo hasta que se cierra su pestaña.
  // Simular la expulsión de un componente justo antes de activar la nueva versión.
- broken=false;later=true;
+ broken=false;
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();window.reg=reg;});
  await page.waitForFunction(()=>window.reg.waiting?.state==='installed');
+ await page.waitForFunction(()=>!document.querySelector('#edition-warning').hidden &&
+   /actualización lista/i.test(document.querySelector('#edition-warning').textContent));
+ assert(await page.evaluate(()=>window.reg.active===navigator.serviceWorker.controller));
+ const second=await context.newPage();
+ second.setDefaultTimeout(5000);
+ await second.goto(origin);
+ await second.waitForFunction(()=>!document.querySelector('#edition-warning').hidden &&
+   /cierre todas las pestañas/i.test(document.querySelector('#edition-warning').textContent));
+ assert.deepEqual(await second.evaluate(async()=>await (await fetch('data/cards.json')).json()),[{id:'ficha-de-prueba'}]);
+ await second.close();
+ console.log('✓ Se avisa en la pestaña inicial y al abrir otra. El controlador activo se conserva.');
  assert(await page.evaluate(async name=>await (await caches.open(name)).delete(new URL('catalog.js',location.href)),key.replace('simulada','segunda')));
  broken=true;
  await page.close();
@@ -91,6 +111,8 @@ const server=http.createServer((req,res)=>{
  broken=false;
  const [retry]=await Promise.all([next.waitForNavigation(),next.getByText('Reintentar',{exact:true}).click()]);
  assert.equal(retry.status(),200);
+ assert.deepEqual(await next.evaluate(async()=>await (await fetch('data/cards.json')).json()),[{id:'segunda-ficha'}]);
+ console.log('✓ M12. Tras el reintento solo se consulta el nuevo catálogo.');
  assert(!await next.evaluate(async name=>(await caches.keys()).includes(name),key));
  await context.setOffline(true);
  assert.equal(await next.evaluate(async name=>(await fetch(name)).text(),pageName),'nueva');

@@ -42,6 +42,19 @@ test('K11.6 conserva las coincidencias de K116',()=>{
   assert(ids('K116').length>0);
   assert.deepEqual(ids('K116'),ids('K11.6'));
 });
+for(const code of ['G83.4','M54.3','M54.4','M43.9','M47.2','M54.1','K11.6']){
+  test('Conservar los temas cuando el código lleva el prefijo CIE-10 · '+code,()=>{
+    const base=ids(code);
+    assert(base.length>0);
+    for(const prefix of ['CIE-10 ','CIE-10: ','CIE-10:','cie 10  ','CIE10','CIE10\u00a0']){
+      for(const key of [code,code.replace('.',''),code.replace('.',' ')])
+        assert.deepEqual(ids(prefix+key),base,prefix+key);
+    }
+  });
+}
+test('El prefijo CIE-10 sin código no equivale a una búsqueda vacía',()=>{
+  assert(ids('CIE-10').length<ids('').length);
+});
 for (const key of ['DM1','DM2'])test('Variantes de '+key,()=>{
   const n=key.at(-1),base=ids(key);
   if(key==='DM2')assert(base.length>0);

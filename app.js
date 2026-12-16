@@ -225,13 +225,14 @@ if (!mountDocumentScreen()) (() => {
     // «melasma» o «cloasma» se interprete como una mención a asma.
     if(/\basmatic[ao]s?\b/.test(full))words.add('asma');
     const shortHeading=searchForm(heading).replace(/\basmatic[ao]s?\b/g,'asma');
-    return {title,heading,shortHeading,specialty,aliases,full,words};
+    return {title,heading,shortHeading,specialty,aliases,full,words,
+      shortTitle:searchForm(title),shortSpecialty:searchForm(specialty),shortAliases:searchForm(aliases)};
   }
   // El mismo vocabulario de búsqueda se aplica al texto indexado y a la consulta.
   // Se conservan las palabras originales, las prioridades y el contenido de cada fuente.
   function searchForm(text) {
     return text
-      .replace(/\b(?:e i s a m|r m c|h p b|h b p|e p o c|i t u|i v u|i a m|v i h|h i v|o g a|o r l|t a c|e c g|e r c|h t a|a c v|t e p|t d a h)\b/g,m=>m.replaceAll(' ',''))
+      .replace(/\b(?:d m|i r a|i c c|e a p|t e a|e p i|e i s a m|r m c|h p b|h b p|e p o c|i t u|i v u|i a m|v i h|h i v|o g a|o r l|t a c|e c g|e r c|h t a|a c v|t e p|t d a h)\b/g,m=>m.replaceAll(' ',''))
       .replace(/\b(?:hbp|hiperplasia (?:prostatica benigna|benigna de (?:la )?prostata))\b/g,'hpb')
       .replace(/\benfermedad pulmonar obstructiva cronica\b/g,'epoc')
       .replace(/\b(?:ivu|infeccion(?:es)? (?:del tracto urinario|de (?:las )?vias urinarias|urinarias?))\b/g,'itu')
@@ -273,20 +274,26 @@ if (!mountDocumentScreen()) (() => {
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
       .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:[...new Set(value.split(' ').filter(Boolean))]}));
-    const exactWord = new Set(['acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
+    const exactWord = new Set(['ira','icc','eap','tea','epi','acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
     const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{2,4}$/.test(t);
     const matches=(idx,t)=>idx.words.has(t) || (!isWhole(t) && idx.full.includes(t));
     const scores = new Map();
     const scoreMatch=(index,search)=>{
       const {tokens,value}=search;
       if(!tokens.every(t=>matches(index,t)))return null;
-      const headings=[index.heading,index.title,index.shortHeading];
+      // Las etiquetas y el orden usan las mismas equivalencias y límites de palabra
+      // que el filtro. Una sigla incluida en otra palabra no identifica el título.
+      const contains=(text,t)=>isWhole(t)?text.split(' ').includes(t):text.includes(t);
+      const inField=(original,short,t)=>contains(original,t)||contains(short,t);
+      const inTitle=t=>inField(index.title,index.shortTitle,t);
+      const inAlias=t=>inField(index.aliases,index.shortAliases,t);
+      const inSpecialty=t=>inField(index.specialty,index.shortSpecialty,t);
+      const headings=[index.heading,index.title,index.shortHeading,index.shortTitle];
       const exact=headings.includes(value);
-      const direct=exact||headings.some(title=>tokens.every(t=>isWhole(t)?title.split(' ').includes(t):title.includes(t)));
-      const titleScore=exact?1200:headings.some(title=>title.startsWith(value))?900:direct?750:0;
-      // Distinguir una coincidencia de título de una mención incidental en el cuerpo.
-      const kind=direct?'title':tokens.every(t=>index.aliases.includes(t))?'alias':tokens.every(t=>index.specialty.includes(t))?'specialty':'body';
-      const score=titleScore+(kind==='alias'?400:kind==='specialty'?350:0)+tokens.reduce((n,t)=>n+(index.title.includes(t)?40:0)+(index.aliases.includes(t)?25:0)+(index.specialty.includes(t)?18:0),0);
+      const direct=exact||headings.some(title=>tokens.every(t=>contains(title,t)));
+      const titleScore=exact?1200:direct?(headings.some(title=>title.startsWith(value))?900:750):0;
+      const kind=direct?'title':tokens.every(inSpecialty)?'specialty':tokens.every(inAlias)?'alias':'body';
+      const score=titleScore+(kind==='alias'?400:kind==='specialty'?350:0)+tokens.reduce((n,t)=>n+(inTitle(t)?40:0)+(inAlias(t)?25:0)+(inSpecialty(t)?18:0),0);
       return {score,kind,expansion:value===query?'':value,tokens};
     };
     const pinnedIds=new Set(showSpecialtyGeneralAccess(selected)?specialtyGeneralRequirements(selected.cards,selected,selected.sourceMap).map(card=>card.id):[]);

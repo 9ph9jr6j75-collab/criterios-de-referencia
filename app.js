@@ -214,25 +214,31 @@ if (!mountDocumentScreen()) (() => {
     const title = norm(card.name);
     const specialty = norm([card.specialty, ...(card.additionalSpecialties || [])].join(' '));
     const topic=state.topicIndex.byCard.get(card.id);
-    const aliases = norm([...arr(card.aliases),topic?.name,...(topic?.cards||[]).map(member=>member.name)].join(' '));
-    const full = norm([card.name,specialty,aliases,card.priority,...arr(card.criteria).map(textOf),...arr(card.studies).map(textOf),...arr(card.prior).map(textOf),...arr(card.notes).map(textOf),card.fullText,card.context].filter(Boolean).join(' '));
+    const aliasText = [...arr(card.aliases),topic?.name,...(topic?.cards||[]).map(member=>member.name)].join(' ');
+    const aliases = norm(aliasText);
+    const details = [card.priority,...arr(card.criteria).map(textOf),...arr(card.studies).map(textOf),...arr(card.prior).map(textOf),...arr(card.notes).map(textOf),card.fullText,card.context];
+    const full = norm([card.name,specialty,aliases,...details].filter(Boolean).join(' '));
     const heading = norm(topic?.name || card.name);
     // Los alias solo existen en el índice. Nunca se sustituyen términos en la ficha.
     const words = new Set(full.split(' '));
     for(const word of searchForm(full).split(' '))words.add(word);
+    // El pronombre «les» no acredita la presencia de la sigla LES en la fuente.
+    if(words.has('les')&&![card.name,card.specialty,...(card.additionalSpecialties||[]),aliasText,...details]
+      .some(value=>/\bL[.\s]*E[.\s]*S\b/.test(value)))words.delete('les');
+    const codes=[...new Set(full.match(/\b[a-z]\d{3,4}\b/g)||[])];
     // Un alias del título pesa más que una mención incidental en el cuerpo.
     // Buscar «asma» también encuentra «asmática». Evitar que el final de
     // «melasma» o «cloasma» se interprete como una mención a asma.
     if(/\basmatic[ao]s?\b/.test(full))words.add('asma');
     const shortHeading=searchForm(heading).replace(/\basmatic[ao]s?\b/g,'asma');
-    return {title,heading,shortHeading,specialty,aliases,full,words,
+    return {title,heading,shortHeading,specialty,aliases,full,words,codes,
       shortTitle:searchForm(title),shortSpecialty:searchForm(specialty),shortAliases:searchForm(aliases)};
   }
   // El mismo vocabulario de búsqueda se aplica al texto indexado y a la consulta.
   // Se conservan las palabras originales, las prioridades y el contenido de cada fuente.
   function searchForm(text) {
     return text
-      .replace(/\b(?:d m|i r a|i c c|e a p|t e a|e p i|e i s a m|r m c|h p b|h b p|e p o c|i t u|i v u|i a m|v i h|h i v|o g a|o r l|t a c|e c g|e r c|h t a|a c v|t e p|t d a h)\b/g,m=>m.replaceAll(' ',''))
+      .replace(/\b(?:d m|i r a|i c c|e a p|t e a|e p i|e i s a m|r m c|h p b|h b p|e p o c|i t u|i v u|i a m|v i h|h i v|o g a|o r l|t a c|e c g|e r c|h t a|a c v|t e p|t d a h|i r c|s o p|l e s|o m a|e r g e|s t c|e v c|t v p|h d a)\b/g,m=>m.replaceAll(' ',''))
       .replace(/\b(?:hbp|hiperplasia (?:prostatica benigna|benigna de (?:la )?prostata))\b/g,'hpb')
       .replace(/\benfermedad pulmonar obstructiva cronica\b/g,'epoc')
       .replace(/\b(?:ivu|infeccion(?:es)? (?:del tracto urinario|de (?:las )?vias urinarias|urinarias?))\b/g,'itu')
@@ -274,7 +280,7 @@ if (!mountDocumentScreen()) (() => {
       .replace(/\bdolor(?:es)? de cabeza\b/g,'cefalea')
       .replace(/\b(?:presion|tension) (?:arterial )?(?:alta|elevada)\b/g,'hipertension');
     const searches = [...new Set([expanded,query])].map(value=>({value,tokens:[...new Set(value.split(' ').filter(Boolean))]}));
-    const exactWord = new Set(['ira','icc','eap','tea','epi','acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia']);
+    const exactWord = new Set(['ira','icc','eap','tea','epi','acv','tdah','tep','asma','erc','hta','dm1','dm2','vih','epoc','oga','itu','iam','rmc','eisam','orl','tac','ecg','hpb','ca','cancer','lumbalgia','irc','sop','les','oma','erge','stc','evc','tvp','hda']);
     const isWhole=t=>t.length<=2||exactWord.has(t)||/^[a-z]\d{2,4}$/.test(t);
     const matches=(idx,t)=>idx.words.has(t) || (!isWhole(t) && idx.full.includes(t));
     const scores = new Map();
@@ -303,7 +309,7 @@ if (!mountDocumentScreen()) (() => {
       if (!isCatalogCard(card)) return false;
       if (!includeGeneralSearchResult(card,selected)) return false;
       if (pinnedIds.has(card.id)) return false;
-      if (isReturnCard(card) && !selected.source && selected.mode==='all') return false;
+      if (selected.returnsOnly ? !isReturnCard(card) : isReturnCard(card) && !selected.source && selected.mode==='all') return false;
       if (selected.mode === 'favorites' && !favoriteTopics.has(selected.topicIndex.byCard.get(card.id)?.id)) return false;
       if (selected.mode === 'recent' && !recentOrder.has(card.id)) return false;
       if (selected.specialty && card.specialty !== selected.specialty && !card.additionalSpecialties?.includes(selected.specialty)) return false;
@@ -436,6 +442,17 @@ if (!mountDocumentScreen()) (() => {
     // Una errata puede ser parte de un título compuesto. Solo proponer
     // correcciones presentes en el catálogo, sin modificar la consulta.
     const typed=norm(state.query);
+    // Separar el retorno al primer nivel sin cambiar el número de referencias.
+    // Con el filtro Documento, los retornos ya se incluyen con su distintivo.
+    const returnsFor=query=>state.mode==='all'&&!state.source&&query.length>1
+      ?filterCards({query,cards:state.cards.filter(isReturnCard),returnsOnly:true}):[];
+    const returns=returnsFor(typed).filter(hit=>!count||hit.match.kind==='title');
+    const returnPanel=$('#return-matches');
+    returnPanel.hidden=!returns.length;
+    returnPanel.innerHTML=returns.length?'<strong>Contrarreferencias al primer nivel</strong>'+returns.map(card=>{
+      const name=shortText(card.name.replace(/^Contrarreferencia:\s*/i,''),82);
+      return '<p><a class="button button-secondary" data-card-link="'+esc(card.id)+'" href="#ficha/'+encodeURIComponent(card.id)+'">'+esc(name)+' · '+esc(card.sourceId)+' · '+esc(pageLabel(card))+'</a></p>';
+    }).join(''):'';
     const codes=typed.match(/\b[a-z]\d{2,4}\b/g)||[];
     const sugar=/^(?:azucar|glucosa|glicemia|glucemia) (?:alta|elevada)$/.test(typed);
     state.suggestByText=false;
@@ -481,7 +498,7 @@ if (!mountDocumentScreen()) (() => {
       $('#empty-copy').textContent = state.recent.length ? 'Ninguna ficha reciente coincide con estos filtros.' : 'Abra una ficha y quedará disponible en esta sección.';
     } else {
       $('#empty-title').textContent = [state.specialty,state.scope,state.priority,state.source].some(Boolean)?'No hay temas con estos filtros':'No encontramos esa búsqueda';
-      $('#empty-copy').textContent = withoutPriority?`El filtro ${priorityLabels[state.priority]} está activo. Al quitarlo ${withoutPriority===1?'aparece':'aparecen'} ${withoutPriority} ${withoutPriority===1?'tema':'temas'}; se conservan la búsqueda y los demás filtros. Las fichas sin prioridad explícita no aparecen al filtrar por tipo de atención.`:state.query.trim()?`La búsqueda requiere que coincidan todas las palabras${state.specialty?` dentro de ${state.specialty}`:''}. Pruebe con un término más corto o quite algún filtro.${general.length?' Los requisitos generales de la especialidad siguen disponibles arriba; el resultado de cero corresponde a las fichas específicas.':''} Una ausencia en el catálogo no determina que la referencia no corresponda.`:'Pruebe con otro término o quite algún filtro. Una ausencia en el catálogo no determina que la referencia no corresponda.';
+      $('#empty-copy').textContent = withoutPriority?`El filtro ${priorityLabels[state.priority]} está activo. Al quitarlo ${withoutPriority===1?'aparece':'aparecen'} ${withoutPriority} ${withoutPriority===1?'tema':'temas'}; se conservan la búsqueda y los demás filtros. Las fichas sin prioridad explícita no aparecen al filtrar por tipo de atención.`:state.query.trim()?`La búsqueda requiere que coincidan todas las palabras${state.specialty?` dentro de ${state.specialty}`:''}. Escriba el nombre completo tal como figura en el documento o quite algún filtro.${general.length?' Los requisitos generales de la especialidad siguen disponibles arriba; el resultado de cero corresponde a las fichas específicas.':''} Una ausencia en el catálogo no determina que la referencia no corresponda.`:'Pruebe con otro término o quite algún filtro. Una ausencia en el catálogo no determina que la referencia no corresponda.';
     }
     if(otherDocuments.length){
       $('#empty-copy').textContent='Hay coincidencias al quitar los filtros de alcance y documento. La búsqueda y los demás filtros se conservan.';
@@ -521,6 +538,31 @@ if (!mountDocumentScreen()) (() => {
         $('#empty-suggestion').value=hint;
         $('#empty-suggestion').textContent='Buscar por texto «'+hint+'» ('+countText(alternatives)+')';
         if(!sugar)$('#empty-copy').textContent+=' La sugerencia temática no acredita una asociación oficial con ese código.';
+      }
+    }
+    // Ofrecer una búsqueda explícita, nunca contabilizar códigos más largos como el buscado.
+    const choices=$('#code-prefixes');
+    choices.hidden=true;
+    choices.innerHTML='';
+    if(!count&&!state.rescueSearch&&!otherScopes.length&&!otherSources.length&&!otherDocuments.length&&!withoutPriority){
+      if(returns.length){
+        $('#empty-title').textContent='Sin resultados para enviar una referencia';
+        $('#empty-copy').textContent='Los enlaces de contrarreferencia corresponden al retorno al primer nivel.';
+        $('#empty-suggestion').hidden=true;
+      }else if(/^[a-z]\d{2}$/.test(typed)){
+        const options=[];
+        const candidates=state.cards.filter(card=>state.index.get(card.id).codes.some(code=>code.startsWith(typed)));
+        const possible=new Set(candidates.flatMap(card=>state.index.get(card.id).codes).filter(code=>code.startsWith(typed)));
+        for(const code of [...possible].sort()){
+          const matches=filterCards({query:code,cards:candidates});
+          if(!matches.length&&!returnsFor(code).length)continue;
+          const label=matches.some(hit=>!isReturnCard(hit))?'':' · Contrarreferencia';
+          options.push('<button type="button" class="button button-secondary" value="'+code.toUpperCase()+'">'+code.toUpperCase()+label+'</button>');
+        }
+        if(options.length){
+          choices.hidden=false;
+          choices.innerHTML='<p>Códigos del catálogo que empiezan por '+typed.toUpperCase()+'. Seleccione uno para buscarlo.</p><div class="empty-actions">'+options.join('')+'</div>';
+        }
       }
     }
     $('#load-more').hidden = count <= state.visible;
@@ -1075,7 +1117,7 @@ if (!mountDocumentScreen()) (() => {
       state.currentId='';showScreen('catalog');renderCatalog();document.title='Criterios de referencia · DRIPSSHA';
       requestAnimationFrame(()=>{
         if(state.returnCard){
-          const card=$$('#results-grid .card-main, #specialty-general [data-card-link]').find(link=>link.dataset.cardLink===state.returnCard);
+          const card=$$('#results-grid .card-main, #specialty-general [data-card-link], #return-matches [data-card-link]').find(link=>link.dataset.cardLink===state.returnCard);
           card?.focus({preventScroll:true});state.returnCard='';
         }
         window.scrollTo(0,state.scroll);
@@ -1174,10 +1216,15 @@ if (!mountDocumentScreen()) (() => {
       state.source='';removeFilter('scope');
     });
     $('#empty-remove-source').addEventListener('click',()=>removeFilter('source'));
-    $('#empty-suggestion').addEventListener('click',event=>{
-      state.byText=state.suggestByText;state.titlesOnly=false;
-      state.query=event.currentTarget.value;measureSearch();state.sort='relevance';state.visible=PAGE_SIZE;
+    const searchSuggestion=(value,byText)=>{
+      state.byText=byText;state.titlesOnly=false;
+      state.query=value;measureSearch();state.sort='relevance';state.visible=PAGE_SIZE;
       renderCatalog();saveCatalog(0);
+    };
+    $('#empty-suggestion').addEventListener('click',event=>searchSuggestion(event.currentTarget.value,state.suggestByText));
+    $('#code-prefixes').addEventListener('click',event=>{
+      const button=event.target.closest('button');
+      if(button){searchSuggestion(button.value,false);$('#search').focus();}
     });
     $('#filter-toggle').addEventListener('click',()=>{state.filtersOpen=!state.filtersOpen;syncControls();saveCatalog();});
     const tabs = $$('[data-list-mode]');
@@ -1339,9 +1386,24 @@ if (!mountDocumentScreen()) (() => {
       });
       const registration=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
       // La edición nueva puede quedar en espera mientras haya pestañas de la anterior.
-      const showWaiting=()=>{
-        warning.textContent='Actualización lista. Cuando termine la consulta, cierre todas las pestañas y ventanas de Criterios de referencia y vuelva a abrir la aplicación.';
+      const showWaiting=(worker=registration.waiting)=>{
+        const instruction='Cuando termine la consulta, cierre todas las pestañas y ventanas de Criterios de referencia y vuelva a abrir la aplicación.';
+        const initial='Actualización lista. Versión abierta '+VERSION+'. '+instruction;
+        warning.textContent=initial;
         warning.hidden=false;
+        if(typeof MessageChannel!=='function'||!worker?.postMessage)return;
+        // La descarga podría cambiar mientras consultamos la edición en espera.
+        const {port1,port2}=new MessageChannel();
+        const timeout=setTimeout(()=>port1.close(),3000);
+        port1.onmessage=({data})=>{
+          clearTimeout(timeout);
+          port1.close();
+          if(registration.waiting!==worker||worker.state!=='installed'||warning.hidden||warning.textContent!==initial)return;
+          if(data?.type!=='EDITION'||typeof data.version!=='string'||!/^\d+\.\d+\.\d+$/.test(data.version)||data.version===VERSION)return;
+          warning.textContent='Actualización lista. Versión abierta '+VERSION+'. Nueva versión '+data.version+'. '+instruction;
+        };
+        try{worker.postMessage({type:'GET_EDITION'},[port2]);}
+        catch{clearTimeout(timeout);port1.close();port2.close();}
       };
       if(registration.active&&registration.waiting?.state==='installed')showWaiting();
       const watch=()=>{
@@ -1351,7 +1413,7 @@ if (!mountDocumentScreen()) (() => {
           if(worker.state==='redundant'&&!registration.waiting&&(!registration.installing||registration.installing===worker))warn();
           if(worker.state==='installed'||worker.state==='activated'){
             worker.removeEventListener('statechange',inspect);
-            if(worker.state==='installed'&&registration.active&&registration.active!==worker)showWaiting();
+            if(worker.state==='installed'&&registration.active&&registration.active!==worker)showWaiting(worker);
             else warning.hidden=true;
           }
         };
@@ -1414,7 +1476,7 @@ if (!mountDocumentScreen()) (() => {
       for(const word of terms)if(Object.hasOwn(phrases,word))for(const phrase of phrases[word])terms.add(phrase);
       const expressions=[...terms].sort((a,b)=>b.length-a.length).map(value=>{
         const text=value.replace(/ /g,'\\s+');
-        return value.length<=3||value.includes(' ')||['asma','epoc'].includes(value)?'\\b'+text+'\\b':text;
+        return value.length<=3||value.includes(' ')||['asma','epoc','erge'].includes(value)?'\\b'+text+'\\b':text;
       });
       const pattern=new RegExp(expressions.join('|'),'g');
       const selector=id?'#detail-title,.detail-specialty,.checklist-text,.guide-original,.guide-note,.full-source-text,.source-variant,.review-supplement li':'.card-main h3,.card-specialty,.card-excerpt';
@@ -1429,6 +1491,7 @@ if (!mountDocumentScreen()) (() => {
           let start=0;
           const fragment=document.createDocumentFragment();
           for(const match of folded.matchAll(pattern)){
+            if(match[0]==='les'&&text.slice(match.index,match.index+3)!=='LES')continue;
             const mark=document.createElement('mark');mark.className='search-hit';
             mark.textContent=text.slice(match.index,match.index+match[0].length);
             fragment.append(text.slice(start,match.index),mark);

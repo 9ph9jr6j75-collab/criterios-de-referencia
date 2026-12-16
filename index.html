@@ -130,13 +130,14 @@
       <div class="results-heading"><div><h2 id="results-title">Criterios de referencia</h2><p id="result-count" role="status" aria-live="polite">Cargando documentos…</p></div><label id="sort-control" class="sort-control no-print"><span>Ordenar por</span><select id="sort-order" aria-label="Ordenar resultados"><option value="relevance">Coincidencia</option><option value="specialty">Especialidad</option><option value="name" selected>Patología A a Z</option></select></label><p id="sort-fixed" class="sort-fixed no-print" hidden></p></div>
       <div id="catalog-notice" class="catalog-note"><span class="note-dot" aria-hidden="true"></span><p>Cada ficha reúne los requisitos generales identificados y los criterios específicos de su documento. Cuando hay varias fuentes, consulte cada una por separado.</p></div>
       <div id="match-note" class="match-note" role="status" hidden></div>
+      <aside id="return-matches" class="match-note no-print" aria-label="Contrarreferencias al primer nivel" hidden></aside>
       <div id="match-options" class="match-options no-print" hidden>
         <span id="match-breakdown"></span>
         <button id="titles-only" type="button" aria-controls="results-grid" aria-pressed="false" hidden>Solo títulos</button>
       </div>
       <section id="specialty-general" class="specialty-general" aria-labelledby="specialty-general-title" hidden></section>
       <div id="results-grid" class="results-grid" aria-busy="true"><div class="loading-card" aria-hidden="true"></div><div class="loading-card" aria-hidden="true"></div><div class="loading-card" aria-hidden="true"></div><div class="loading-card" aria-hidden="true"></div></div>
-      <div id="empty-state" class="empty-state" hidden><div class="empty-symbol" aria-hidden="true">⌕</div><h3 id="empty-title">No encontramos esa búsqueda</h3><p id="empty-copy">Pruebe con otro término o quite algún filtro.</p><div class="empty-actions"><button id="empty-remove-scope" type="button" class="button button-primary" hidden>Ver otros alcances</button><button id="empty-remove-limits" type="button" class="button button-primary" hidden>Quitar filtros de alcance y documento</button><button id="empty-remove-source" type="button" class="button button-primary" hidden>Ver otros documentos</button><button id="empty-suggestion" type="button" class="button button-primary" hidden>Probar otra búsqueda</button><button id="empty-remove-priority" class="button button-primary" type="button" hidden>Quitar filtro de atención</button><button id="empty-reset" class="button button-secondary" type="button">Ver todos los criterios</button></div></div>
+      <div id="empty-state" class="empty-state" hidden><div class="empty-symbol" aria-hidden="true">⌕</div><h3 id="empty-title">No encontramos esa búsqueda</h3><p id="empty-copy">Pruebe con otro término o quite algún filtro.</p><div id="code-prefixes" hidden></div><div class="empty-actions"><button id="empty-remove-scope" type="button" class="button button-primary" hidden>Ver otros alcances</button><button id="empty-remove-limits" type="button" class="button button-primary" hidden>Quitar filtros de alcance y documento</button><button id="empty-remove-source" type="button" class="button button-primary" hidden>Ver otros documentos</button><button id="empty-suggestion" type="button" class="button button-primary" hidden>Probar otra búsqueda</button><button id="empty-remove-priority" class="button button-primary" type="button" hidden>Quitar filtro de atención</button><button id="empty-reset" class="button button-secondary" type="button">Ver todos los criterios</button></div></div>
       <div class="load-more-wrap"><button id="load-more" class="button button-secondary" type="button" hidden>Mostrar más criterios</button></div>
       </div>
     </section>
@@ -151,7 +152,7 @@
       <a href="mailto:msolanoc@ccss.sa.cr?subject=Criterios%20de%20referencia%3A%20error%20u%20observaci%C3%B3n">Reportar error o sugerir mejora</a>
       <a href="#acerca">Créditos y contacto</a>
       <details class="stats-choice no-print"><summary>Estadísticas de uso</summary><p>Google Analytics mide las visitas y las fichas consultadas. La elección se guarda para esta aplicación en este navegador. Al cambiarla se vuelve a cargar la página.</p><button type="button" class="text-button" id="stats-switch">Cambiar preferencia</button><p role="status" id="stats-feedback"></p></details>
-      <span id="app-version">Versión 1.7.3 · App actualizada el <time data-app-updated></time> · Costa Rica<br>Edición documental del 13/12/2026</span>
+      <span id="app-version">Versión 1.7.4 · App actualizada el <time data-app-updated></time> · Costa Rica<br>Edición documental del 13/12/2026</span>
     </div>
   </footer>
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>

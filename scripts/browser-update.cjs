@@ -26,7 +26,8 @@ const worker=source.replace('const BUILD = null;', 'const BUILD = '+JSON.stringi
 let ok=false,returns=0,broken=false,later=false;
 const nextRelease=body('release.js').replace('simulada','segunda');
 const nextCards=JSON.stringify([{id:'segunda-ficha'}]);
-const nextWorker=worker.replace('simulada','segunda').replace(digest(body('release.js')),digest(nextRelease))
+const nextVersion='99.99.99';
+const nextWorker=worker.replace('simulada','segunda').replace('v'+version,'v'+nextVersion).replace(digest(body('release.js')),digest(nextRelease))
   .replace(digest(body('data/cards.json')),digest(nextCards));
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1)||'index.html';res.setHeader('Content-Type',mime(name));res.setHeader('Cache-Control','no-cache');
@@ -85,16 +86,19 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>window.reg.waiting?.state==='installed');
  await page.waitForFunction(()=>!document.querySelector('#edition-warning').hidden &&
    /actualización lista/i.test(document.querySelector('#edition-warning').textContent));
+ await page.waitForFunction(v=>document.querySelector('#edition-warning').textContent.includes('Nueva versión '+v),nextVersion);
+ assert((await page.locator('#edition-warning').textContent()).includes('Versión abierta '+version));
  assert(await page.evaluate(()=>window.reg.active===navigator.serviceWorker.controller));
  const second=await context.newPage();
  second.setDefaultTimeout(5000);
  await second.goto(origin);
  await second.waitForFunction(()=>!document.querySelector('#edition-warning').hidden &&
    /cierre todas las pestañas/i.test(document.querySelector('#edition-warning').textContent));
+ await second.waitForFunction(v=>document.querySelector('#edition-warning').textContent.includes('Nueva versión '+v),nextVersion);
  assert.deepEqual(await second.evaluate(async()=>await (await fetch('data/cards.json')).json()),[{id:'ficha-de-prueba'}]);
  await second.close();
  console.log('✓ Se avisa en la pestaña inicial y al abrir otra. El controlador activo se conserva.');
- assert(await page.evaluate(async name=>await (await caches.open(name)).delete(new URL('catalog.js',location.href)),key.replace('simulada','segunda')));
+ assert(await page.evaluate(async name=>await (await caches.open(name)).delete(new URL('catalog.js',location.href)),key.replace('simulada','segunda').replace('v'+version,'v'+nextVersion)));
  broken=true;
  await page.close();
  const next=await context.newPage();

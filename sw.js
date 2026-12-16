@@ -1,6 +1,6 @@
 /* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.7.3`;
+const CACHE = `${CACHE_PREFIX}v1.7.4`;
 // build.mjs inyecta las huellas de la edición publicada. Una edición nueva
 // jamás escribe en la caché que todavía usan las pestañas de la anterior.
 const BUILD = null;
@@ -267,6 +267,10 @@ async function renewSaved(){
   return (await pendingFiles(cache)).length;
 }
 self.addEventListener('message',event=>{
+  if(event.data?.type==='GET_EDITION'){
+    event.ports?.[0]?.postMessage({type:'EDITION',version:CACHE.slice(CACHE_PREFIX.length+1)});
+    return;
+  }
   if(!BUILD||event.data?.type!=='RENEW_SAVED')return;
   if(!batch)batch=renewSaved().finally(()=>{batch=null;});
   event.waitUntil(batch.then(

@@ -74,8 +74,9 @@ async function run(){
     // Se simula la excepción de cuota al intentar escribir el archivo, no un disco físicamente lleno.
     await p.evaluate(()=>{
       const put=Cache.prototype.put;
+      window.quotaSuffix='.pdf';
       Cache.prototype.put=async function(name,value,...args){
-        if(String(name).endsWith('.pdf'))throw new DOMException('Límite de la prueba','QuotaExceededError');
+        if(String(name).endsWith(window.quotaSuffix))throw new DOMException('Límite de la prueba','QuotaExceededError');
         return put.call(this,name,value,...args);
       };
       window.restoreQuota=()=>{Cache.prototype.put=put;};
@@ -85,18 +86,37 @@ async function run(){
     assert.equal(await p.locator('.local-doc.available').count(),0);
     assert(await button.isEnabled());
     assert(!await p.evaluate(async name=>!!await caches.match(name),doc));
+    const status=p.locator('.local-doc small');
+    assert.doesNotMatch(await status.innerText(),/PDF disponible/);
+    await p.evaluate(()=>{window.quotaSuffix='.webp';});
+    await button.tap();
+    await p.waitForFunction(()=>document.querySelector('.local-doc small').textContent.includes('Faltan las 2 páginas citadas'));
+    assert.match(await status.innerText(),/PDF disponible sin conexión.*No hay espacio/);
+    const savedAt=name=>p.evaluate(async n=>(await caches.match(n)).headers.get('X-Saved-At'),name);
+    const pdfTime=await savedAt(doc);
+    assert.ok(pdfTime);
     await p.evaluate(()=>window.restoreQuota());
     await button.tap();
     await p.waitForFunction(()=>document.querySelector('.local-doc small').textContent.includes('No se completó el guardado'));
     assert.equal(await p.locator('.local-doc.available').count(),0);
+    const partial=/PDF disponible sin conexión.*Se guardó 1 de 2 páginas citadas\. Falta 1\./;
+    assert.match(await status.innerText(),partial);
+    assert.equal(await button.innerText(),'Guardar páginas citadas');
+    assert(await button.isEnabled());
     assert.deepEqual(await p.evaluate(names=>Promise.all(names.map(async name=>!!await caches.match(name))),[doc,first,second]),[true,true,false]);
+    const firstTime=await savedAt(first);
+    assert.ok(firstTime);
     await p.reload();
-    await p.waitForFunction(()=>document.querySelector('.local-doc small')?.textContent.includes('Faltan páginas'));
+    await p.waitForFunction(()=>document.querySelector('.local-doc small')?.textContent.includes('Falta 1.'));
+    assert.match(await status.innerText(),partial);
     console.log('M09. El corte de la segunda página deja una copia parcial identificada incluso al volver.');
     truncate=false;
     await button.tap();
     await p.waitForSelector('.local-doc.available');
     assert(await p.evaluate(async name=>!!await caches.match(name),second));
+    assert.equal(await savedAt(doc),pdfTime);
+    assert.equal(await savedAt(first),firstTime);
+    assert.match(await status.innerText(),/Incluye las páginas citadas/);
     console.log('C08. Aviso de cuota sin éxito falso. Se guardó el documento completo al reintentar.');
     await ctx.close();ctx=null;
     await new Promise(resolve=>server.close(resolve));

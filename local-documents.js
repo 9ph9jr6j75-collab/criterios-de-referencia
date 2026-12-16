@@ -67,7 +67,14 @@
    }
    return ['assets/documents/'+id+'.pdf',...pages];
  }
- async function sync(el) {
+ function pageStatus(count,total) {
+   if(!total)return '';
+   if(count===total)return ' · Incluye las páginas citadas.';
+   if(!count)return total===1?' · Falta la página citada.':' · Faltan las '+total+' páginas citadas.';
+   const left=total-count;
+   return ' · '+(count===1?'Se guardó ':'Se guardaron ')+count+' de '+total+' páginas citadas. '+(left===1?'Falta 1.':'Faltan '+left+'.');
+ }
+ async function sync(el,reason='') {
    if(!el.isConnected||el.dataset.busy)return;
    const files=targets(el,el.dataset.doc);
    const btn=el.querySelector('button'),msg=el.querySelector('small'),remove=el.querySelector('[data-unsave]');
@@ -77,18 +84,26 @@
    try{
      const cache=await cacheReady();
      const saved=await cache.match(path(files[0]));
-      const waiting=!saved&&await cache.match(reserve(files[0]));
+     const waiting=!saved&&await cache.match(reserve(files[0]));
      if(stale())return;
      const stamp=Number(saved?.headers.get('X-Saved-At')||0);
      const pages=files.length-1;
-     const all=saved&&(!pages||(await Promise.all(files.slice(1).map(f=>cache.match(path(f))))).every(Boolean));
+     // Se cuentan las páginas de esta ficha que siguen en la caché de la edición activa.
+     const count=saved&&pages?(await Promise.all(files.slice(1).map(f=>cache.match(path(f))))).filter(Boolean).length:0;
+     const all=!!saved&&count===pages;
      if(stale())return;
-      remove.hidden=!saved&&!waiting;
-     btn.hidden=!!all;
+     remove.hidden=!saved&&!waiting;
+     btn.hidden=all;
      btn.textContent=saved?'Guardar páginas citadas':'Guardar para usar sin conexión';
-     msg.textContent=saved?'PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+(pages?(all?' · Incluye las páginas citadas.':' · Faltan páginas del visor. Guárdelas cuando tenga conexión.'):''):(navigator.onLine?'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.':'Este PDF no está guardado. Puede intentar descargarlo si dispone de conexión.');
-      if(waiting)msg.textContent='La copia anterior se conserva aparte. Falta verificar la nueva versión de esta fuente.';
-      el.classList.toggle('available',!!all);
+     if(saved){
+       const status='PDF disponible sin conexión'+(stamp?' · '+label(stamp):'')+pageStatus(count,pages);
+       msg.textContent=status+(reason?' '+reason:all?'':' Complete el guardado cuando tenga conexión.');
+     }else if(waiting){
+       msg.textContent='La copia anterior se conserva aparte. Falta verificar la nueva versión de esta fuente.'+(reason?' '+reason:'');
+     }else{
+       msg.textContent=reason||(navigator.onLine?'El PDF'+(pages?' y las páginas citadas requieren':' requiere')+' conexión.':'Este PDF no está guardado. Puede intentar descargarlo si dispone de conexión.');
+     }
+     el.classList.toggle('available',all);
    }catch{
      if(stale())return;
      btn.disabled=true;
@@ -124,9 +139,8 @@
    }finally{
      pending.delete(id);delete el.dataset.busy;
      el.querySelectorAll('button').forEach(b=>b.disabled=false);
-     await Promise.all([...document.querySelectorAll('.local-doc[data-doc="'+id+'"]')].map(sync));
-      void reportPending();
-     if(reason)msg.textContent=(el.classList.contains('available')?'El PDF sigue guardado. ':'')+reason;
+     await Promise.all([...document.querySelectorAll('.local-doc[data-doc="'+id+'"]')].map(doc=>sync(doc,doc===el?reason:'')));
+     void reportPending();
    }
  }
  function attach(){
@@ -142,7 +156,7 @@
      sync(el);
    }
  }
- const changed=()=>document.querySelectorAll('.local-doc').forEach(sync);
+ const changed=()=>document.querySelectorAll('.local-doc').forEach(el=>sync(el));
  const observer=new MutationObserver(records=>{
    if(records.some(x=>[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches('.source-actions')||n.querySelector('.source-actions')))))attach();
  });

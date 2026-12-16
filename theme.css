@@ -340,3 +340,18 @@
 .stats-choice summary {min-height: 44px; padding: 10px 0; font-weight: 650; cursor: pointer;}
 .stats-choice p {margin: .5rem 0;}
 #stats-switch {min-height: 44px; color: inherit; background: transparent; border: 1px solid currentColor; padding: .45rem .8rem; border-radius: .6rem;}
+
+/* Lectura de rótulos y metadatos sin alterar la impresión ni las páginas originales. */
+@media screen {
+  html[data-reading=normal] :is(.source-panel .eyebrow,.feedback-panel .eyebrow,
+    .detail-specialty,.detail-title-row .badge,.source-card-id,.source-card .badge,
+    .source-card .source-metadata,.source-card p){font-size:.75rem}
+  html[data-reading=normal] .source-choice-label{font-size:.75rem!important}
+  .install-app-heading .eyebrow,.specialty-general-heading .eyebrow,#active-filters-count,
+  .priority-panel strong,.edus-guidance .edus-guidance-label{
+    font-size:var(--ap-note,.75rem);line-height:1.45
+  }
+  .app-footer .stats-choice p{font-size:inherit}
+  html[data-theme=dark] .specialty-general :is(h3,h4){color:var(--ap-ink)}
+  html[data-theme=dark] .specialty-general-source>.specialty-general-pages{color:var(--ap-muted)}
+}

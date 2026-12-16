@@ -191,6 +191,22 @@
   .appearance-toggle,.appearance-dialog,.appearance-dialog[open]{display:none!important}
   html[data-theme]{color-scheme:light;background:white!important}
 }
+/* El catálogo y el visor comparten esta hoja. El visor ya reserva su margen superior. */
+@media screen {
+  body {
+    padding-left:env(safe-area-inset-left,0px);
+    padding-right:env(safe-area-inset-right,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .app-header {padding-top:env(safe-area-inset-top,0px)}
+  .app-footer .stats-choice, .reader .reader-note, .doc-heading .reader-note, main > .reader-note {color:var(--ap-muted)}
+  .offline-note {
+    padding-bottom:calc(7px + env(safe-area-inset-bottom,0px));
+    padding-left:calc(15px + env(safe-area-inset-left,0px));
+    padding-right:calc(15px + env(safe-area-inset-right,0px));
+  }
+  .skip-link:focus {top:calc(8px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px))}
+}
 /* Criterios de referencia. Los documentos originales conservan su fondo. */
 @media screen {
   html[data-theme=dark] :is(.app-header,.viewer-header){background:#142c40;border-color:#3a607d}

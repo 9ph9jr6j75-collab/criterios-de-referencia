@@ -31,6 +31,21 @@ for(const [primary,...others] of [
 ])for(const q of others)test('Mismos temas · '+primary+' / '+q,()=>{
  const expected=ids(primary);assert(expected.length>0);assert.deepEqual(ids(q),expected);
 });
+test('Las siglas se buscan completas y admiten puntos sin cambiar los términos clínicos',()=>{
+ for(const q of ['DM','IRA','ICC','EAP','TEA','EPI']){
+  const base=ids(q);
+  assert(base.length>0,q);
+  assert.deepEqual(ids(q.split('').join('.')+'.'),base,q);
+  for(const hit of find(q))for(const card of hit.matchingCards)
+   assert(state.index.get(card.id).words.has(q.toLowerCase()),q+' dentro de otra palabra en '+card.id);
+ }
+});
+test('La consulta por ORL reconoce la especialidad al clasificar las coincidencias',()=>{
+ const specialty=find('O.R.L.').filter(h=>h.specialty==='Otorrinolaringología');
+ assert(specialty.length>0);
+ assert(specialty.every(h=>['title','specialty'].includes(h.match.kind)));
+ assert.deepEqual(ids('O.R.L.'),ids('Otorrinolaringología'));
+});
 test('ACV prioriza el título de Neurología',()=>assert.match(find('ACV')[0].topic.name,/evento cerebrovascular/i));
 test('TDAH incluye el tema explícito',()=>assert(find('TDAH').some(r=>r.topic.name.includes('Déficit de atención con o sin hiperactividad'))));
 test('Dolor de espalda incluye Lumbalgias sin perder coincidencias propias',()=>assert(find('dolor de espalda').filter(r=>r.topic.name==='Lumbalgias').length>=2));

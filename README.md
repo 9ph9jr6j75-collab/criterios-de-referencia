@@ -87,7 +87,9 @@ Odontología especializada se presenta en dos especialidades del documento R01: 
 
 ## Odontopediatría del Hospital Tony Facio Castro
 
-El enlace `#documento/R04` abre las 17 fichas de Odontopediatría. La fuente R04 conserva las dos láminas clínicas en `assets/documents/R04.pdf`. Las fichas proceden de la columna central y están en `content/odontopediatria-htfc.json`. La primera página reúne cinco motivos de referencia prioritaria e interconsulta. Si el profesional considera que el caso prioritario requiere valoración inmediata, debe comentarlo por teléfono con la especialista en la extensión 1395 para coordinar día y hora.
+El enlace `#documento/R04` abre las 17 fichas de Odontopediatría. La fuente R04 conserva los dos flujogramas y los extractos de las páginas 1, 3 y 4 del oficio ODONT-0045-09-2026 del 16 de setiembre de 2026 en `assets/documents/R04.pdf`. Las fichas proceden de la columna central y están en `content/odontopediatria-htfc.json`. La primera página reúne cinco motivos de referencia prioritaria e interconsulta. Si el profesional considera que el caso prioritario requiere valoración inmediata, debe comentarlo por teléfono con la especialista en la extensión 1395 para coordinar día y hora.
+
+Para que Secretaría reciba la referencia prioritaria impresa, debe constar “Caso comentado” y el nombre de la especialista con quien se coordinó. Las referencias a cupo se reciben por vía digital. Se debe elegir Odontopediatría y Ortopedia Funcional y orientar sobre el retiro de la boleta en el EBAIS de origen.
 
 La segunda página indica 12 diagnósticos distintos para referencia a cupo en menores de 14 años. K100 figura dos veces en la lámina y tiene una sola ficha. El documento no asigna expresamente los 14 años cumplidos. La app indica que se confirme ese destino con el servicio. La fecha de actualización del catálogo no corresponde a la emisión del protocolo.
 

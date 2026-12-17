@@ -117,6 +117,13 @@ test('R04 conserva el alcance del hospital y separa prioritarios, interconsultas
   assert.equal(find('',{priority:'urgent'}).length,0);
   assert.equal(find('',{scope:'national'}).length,0);
   assert.equal(find('ortopedia funcional').length,12);
+  assert.equal(find('caso comentado').length,5);
+  assert.equal(find('referencia digital').length,12);
+  assert.equal(find('Yuliana Jimenez').length,17);
+  const source=state.sourceMap.get('R04');
+  assert.equal(source.codigo,'ODONT-0045-09-2026');
+  assert.equal(source.pageCount,5);
+  assert.match(source.provenance,/Daniel Ramírez Acuña.*coordinador.*Yuliana Jiménez.*1395/);
   assert.equal(find('Odontopediatria Tony Facio').length,17);
   assert.equal(find('trauma dento-alveolar')[0].id,'r04-trauma-dentoalveolar-temporales');
   assert.equal(find('absceso periapical agudo')[0].id,'r04-abscesos-periapicales-agudos');
@@ -124,12 +131,21 @@ test('R04 conserva el alcance del hospital y separa prioritarios, interconsultas
   assert.equal(find('compromiso sistémico')[0].id,'r04-compromiso-sistemico-pediatrico');
   assert.equal(find('SOP')[0].id,'r04-procedimientos-pediatricos-sop');
   for(const card of priority){
-    assert.deepEqual(card.pages,[1]);
+    assert.deepEqual(card.pages,[1,3,4,5]);
+    const sections=card.referralGuide.routes[0].sections;
+    assert.deepEqual(sections[0].pages,[1]);
+    assert.match(card.referralGuide.notice,/Dra. Yuliana Jiménez/);
+    assert.match(sections[1].notes.join(' '),/referencia impresa.*Caso comentado.*nombre de la especialista.*equipo radiográfico.*EBAIS/);
+    assert.doesNotMatch(sections[1].notes.join(' '),/referencia digital/);
     assert.match(card.referralGuide.notice,/valoración inmediata.*teléfono.*sin excepción.*1395.*día y la hora/);
     assert.doesNotMatch(JSON.stringify(card.referralGuide),/14 años/);
   }
   for(const card of routine){
-    assert.deepEqual(card.pages,[2]);
+    assert.deepEqual(card.pages,[2,3,4,5]);
+    const sections=card.referralGuide.routes[0].sections;
+    assert.deepEqual(sections[0].pages,[2]);
+    assert.match(sections[1].notes.join(' '),/Odontopediatría y Ortopedia Funcional.*referencia digital.*devolverá.*REDES asigna.*EBAIS de origen/);
+    assert.doesNotMatch(sections[1].notes.join(' '),/Caso comentado/);
     assert.match(card.priority,/menores de 14 años/);
     assert.match(card.referralGuide.routes[0].sections[0].label,/menores de 14 años/);
     assert.match(card.referralGuide.notice,/no especifica el destino a los 14 años cumplidos/);

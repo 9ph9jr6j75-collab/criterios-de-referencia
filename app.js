@@ -745,7 +745,7 @@ if (!mountDocumentScreen()) (() => {
       const source=sourceFor(item),selected=!choosing&&item.id===card.id;
       const variant=topic.variantLabels?.[item.id]||item.name;
       const extra=norm(variant)!==norm(topic.name)&&norm(variant)!==norm(topic.name)+'s'&&norm(variant)!==norm(sourceLabel(item));
-      const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03','R04'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
+      const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
       const term=source.vigencia&&source.vigencia.length<=45?source.vigencia:'';
       const viaLink=shared&&card.id===item.id;
       const sameSource=topic.cards.filter(other=>isCatalogCard(other)&&other.sourceId===item.sourceId);

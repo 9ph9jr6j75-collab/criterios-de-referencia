@@ -30,7 +30,7 @@ function countBy(values) {
 
 // Una ficha por motivo, con las condiciones comunes de su columna y página.
 // Se mantiene separado el registro histórico auditado de data/.
-function guidesByGroup({source, specialty, aliases, groups}) {
+function guidesByGroup({source, specialty, aliases, groups, scope}) {
   return groups.flatMap(group => group.entries.map(entry => {
     const {page, priority, context, notice, route, label} = group;
     const code = entry.code?.replace(/^([A-Z]\d{2})(\d)$/, '$1.$2');
@@ -40,7 +40,7 @@ function guidesByGroup({source, specialty, aliases, groups}) {
       id: entry.id, sourceId: source.id, name, specialty, priority, context, notice,
       aliases: [...aliases, ...group.aliases, ...(entry.aliases || [])],
       direction: 'I-II', general: [],
-      routes: [{name: route, sections: [{label, pages: [page], items}]}]
+      routes: [{name: route, sections: [{label, pages: [page], items}, group.procedure, scope]}]
     };
   }));
 }

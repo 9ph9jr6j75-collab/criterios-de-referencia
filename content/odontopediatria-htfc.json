@@ -1,0 +1,230 @@
+{
+  "source": {
+    "id": "R04",
+    "shortLabel": "HTFC · Odontopediatría",
+    "tema": "Odontopediatría y ortopedia funcional",
+    "titulo": "Odontopediatría y Ortopedia Funcional del Hospital Tony Facio Castro",
+    "codigo": "ODONT-0045-09-2026",
+    "fecha": "16 de setiembre de 2026",
+    "alcance": "Servicio de Odontología Especializada del Hospital Tony Facio Castro (HTFC)",
+    "vigencia": "El oficio anuncia la apertura de la consulta para el 5 de octubre de 2026. No indica fecha de vencimiento.",
+    "estado": "El servicio comunica su protocolo interno de recepción de referencias. Las fichas corresponden a la columna de Odontopediatría de ambos flujogramas.",
+    "limites": "El límite de edad corresponde a las referencias a cupo. La lámina no asigna destino para quienes tienen 14 años cumplidos.",
+    "paginas": "1 y 2. Flujogramas. 3 a 5. Extractos de las páginas 1, 3 y 4 del oficio.",
+    "provenance": "El Dr. Daniel Ramírez Acuña, especialista en Endodoncia y coordinador del Servicio de Odontología Especializada, firma el oficio que comunica el protocolo. La Dra. Yuliana Jiménez es la especialista en Odontopediatría y Ortopedia Funcional (extensión 1395).",
+    "derivativeNotice": "Versión de lectura con los dos flujogramas de la página 2 del oficio, ampliados a partir de la presentación, y extractos de las páginas 1, 3 y 4. Se omiten las firmas y el organigrama administrativo.",
+    "documentStatus": "regional",
+    "localPdf": "assets/documents/R04.pdf",
+    "pageCount": 5
+  },
+  "specialty": "Odontopediatría",
+  "aliases": [
+    "HTFC",
+    "Hospital Tony Facio Castro",
+    "Odontología especializada",
+    "Odontología pediátrica",
+    "Odonto pediatría",
+    "Dra. Yuliana Jiménez",
+    "ODONT-0045-09-2026"
+  ],
+  "groups": [
+    {
+      "page": 1,
+      "priority": "Referencias prioritarias e interconsultas",
+      "context": "Hospital Tony Facio Castro · Dra. Yuliana Jiménez, extensión 1395. Si requiere valoración inmediata, coordine por teléfono antes del envío.",
+      "route": "Odontopediatría del Hospital Tony Facio Castro",
+      "label": "Motivo de referencia prioritaria o interconsulta",
+      "notice": "Si el odontólogo o el médico considera que el caso prioritario requiere valoración inmediata, debe comentarlo por teléfono, sin excepción, con la Dra. Yuliana Jiménez (extensión 1395) para coordinar el día y la hora.",
+      "aliases": [
+        "prioritario",
+        "interconsulta"
+      ],
+      "entries": [
+        {
+          "id": "r04-trauma-dentoalveolar-temporales",
+          "name": "Trauma dentoalveolar en piezas temporales",
+          "aliases": [
+            "trauma dento-alveolar",
+            "traumatismo dental",
+            "dientes temporales",
+            "dientes de leche",
+            "dentición temporal"
+          ],
+          "criterion": "El trauma dentoalveolar afecta piezas temporales."
+        },
+        {
+          "id": "r04-abscesos-periapicales-agudos",
+          "name": "Abscesos periapicales agudos en pacientes pediátricos",
+          "aliases": [
+            "absceso periapical agudo",
+            "absceso dental en niños",
+            "abcesos periapicales agudos"
+          ],
+          "criterion": "El paciente pediátrico presenta un absceso periapical agudo."
+        },
+        {
+          "id": "r04-neonatos",
+          "name": "Neonatos",
+          "aliases": [
+            "recién nacido",
+            "recién nacidos",
+            "neonatal"
+          ],
+          "criterion": "La referencia corresponde a un neonato."
+        },
+        {
+          "id": "r04-compromiso-sistemico-pediatrico",
+          "name": "Valoración y tratamiento del paciente pediátrico con compromiso sistémico",
+          "aliases": [
+            "paciente pediátrico comprometido sistémicamente",
+            "pacientes pediátricos con compromiso sistémico"
+          ],
+          "criterion": "El paciente pediátrico con compromiso sistémico requiere valoración y tratamiento odontológico."
+        },
+        {
+          "id": "r04-procedimientos-pediatricos-sop",
+          "name": "Pacientes especiales en sala de operaciones (SOP) con procedimientos pediátricos",
+          "aliases": [
+            "paciente especial",
+            "procedimiento pediátrico",
+            "quirófano"
+          ],
+          "criterion": "La referencia corresponde a un paciente especial en SOP con procedimientos pediátricos."
+        }
+      ],
+      "procedure": {
+        "label": "Referencia prioritaria para valoración inmediata",
+        "pages": [
+          3,
+          4,
+          5
+        ],
+        "items": [
+          "Verifique la coordinación telefónica con la especialista y la fecha y hora acordadas.",
+          "Revise que la referencia impresa indique “Caso comentado” y el nombre de la especialista con quien se coordinó."
+        ],
+        "notes": [
+          "Para que Secretaría reciba la referencia impresa, anote “Caso comentado” y el nombre de la especialista con quien coordinó la valoración.",
+          "Si el centro carece de teléfono o del equipo radiográfico necesario para establecer el criterio de prioridad, refiera al paciente al EBAIS o al área de salud correspondiente para coordinar la atención."
+        ]
+      }
+    },
+    {
+      "page": 2,
+      "priority": "A cupo en Odontopediatría y Ortopedia Funcional para menores de 14 años",
+      "context": "Hospital Tony Facio Castro · Referencia digital para menores de 14 años. Seleccione Odontopediatría y Ortopedia Funcional como destino.",
+      "route": "Odontopediatría y Ortopedia Funcional · Dra. Yuliana Jiménez",
+      "label": "Referencia a cupo para menores de 14 años",
+      "notice": "El flujograma no especifica el destino a los 14 años cumplidos. En ese caso, confirme la asignación con el servicio.",
+      "aliases": [
+        "ortopedia funcional",
+        "referidos a cupo",
+        "menor de 14 años"
+      ],
+      "items": [
+        "El paciente es menor de 14 años."
+      ],
+      "entries": [
+        {
+          "id": "r04-k029",
+          "code": "K029",
+          "name": "Caries dental no especificada"
+        },
+        {
+          "id": "r04-k028",
+          "code": "K028",
+          "name": "Otras caries dentales"
+        },
+        {
+          "id": "r04-k072",
+          "code": "K072",
+          "name": "Anomalías de la relación entre los arcos dentarios"
+        },
+        {
+          "id": "r04-k074",
+          "code": "K074",
+          "name": "Maloclusión de tipo no especificado",
+          "aliases": [
+            "mala oclusión"
+          ]
+        },
+        {
+          "id": "r04-k070",
+          "code": "K070",
+          "name": "Anomalías evidentes del tamaño de los maxilares"
+        },
+        {
+          "id": "r04-k075",
+          "code": "K075",
+          "name": "Anomalías dentofaciales funcionales"
+        },
+        {
+          "id": "r04-k073",
+          "code": "K073",
+          "name": "Anomalías de la posición del diente"
+        },
+        {
+          "id": "r04-z464",
+          "code": "Z464",
+          "name": "Prueba y ajuste de dispositivo ortodóncico",
+          "aliases": [
+            "ortodoncia",
+            "aparato de ortodoncia"
+          ]
+        },
+        {
+          "id": "r04-k000",
+          "code": "K000",
+          "name": "Anodoncia"
+        },
+        {
+          "id": "r04-k006",
+          "code": "K006",
+          "name": "Alteraciones en la erupción dentaria",
+          "aliases": [
+            "erupción dental"
+          ]
+        },
+        {
+          "id": "r04-k100",
+          "code": "K100",
+          "name": "Trastornos del desarrollo de los maxilares"
+        },
+        {
+          "id": "r04-k001",
+          "code": "K001",
+          "name": "Dientes supernumerarios",
+          "aliases": [
+            "diente supernumerario"
+          ]
+        }
+      ],
+      "procedure": {
+        "label": "Trámite digital y asignación de la cita",
+        "pages": [
+          3,
+          4
+        ],
+        "items": [
+          "Verifique la especialidad de destino en la referencia digital.",
+          "Oriente al paciente o a su responsable sobre la asignación de la cita y el retiro de la boleta."
+        ],
+        "notes": [
+          "Seleccione Odontopediatría y Ortopedia Funcional como destino de la referencia digital. El hospital devolverá la referencia si la especialidad es incorrecta.",
+          "El servicio recibe y clasifica la referencia digitalmente. REDES asigna la cita. Presentar la copia impresa en el hospital no genera una cita.",
+          "Una vez asignada la cita, el paciente debe regresar a la ventanilla de REDES de su EBAIS de origen para imprimir la boleta."
+        ]
+      }
+    }
+  ],
+  "scope": {
+    "label": "Alcance de la atención",
+    "pages": [
+      5
+    ],
+    "items": [],
+    "notes": [
+      "El servicio aplica los criterios de segundo nivel de los protocolos de atención clínica de las prestaciones odontológicas en red."
+    ]
+  }
+}

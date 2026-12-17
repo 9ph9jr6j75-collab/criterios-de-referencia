@@ -28,11 +28,33 @@ function countBy(values) {
   return counts;
 }
 
+// Una ficha por motivo, con las condiciones comunes de su columna y página.
+// Se mantiene separado el registro histórico auditado de data/.
+function guidesByGroup({source, specialty, aliases, groups, scope}) {
+  return groups.flatMap(group => group.entries.map(entry => {
+    const {page, priority, context, notice, route, label} = group;
+    const code = entry.code?.replace(/^([A-Z]\d{2})(\d)$/, '$1.$2');
+    const name = code ? entry.name + ' (' + code + ')' : entry.name;
+    const items = [...(group.items || []), entry.criterion || name];
+    return {
+      id: entry.id, sourceId: source.id, name, specialty, priority, context, notice,
+      aliases: [...aliases, ...group.aliases, ...(entry.aliases || [])],
+      direction: 'I-II', general: [],
+      routes: [{name: route, sections: [{label, pages: [page], items}, group.procedure, scope]}]
+    };
+  }));
+}
+
 export async function compileGuideCatalog(root) {
-  const [cards, topics, sources, previousRelease, guides, metadata] = await Promise.all([
+  const [cards, topics, sources, previousRelease, guides, metadata, dental] = await Promise.all([
     'data/cards.json','data/topics.json','data/sources.json','data/release.json',
-    'content/referral-guides.json','content/referral-sources.json'
+    'content/referral-guides.json','content/referral-sources.json','content/odontopediatria-htfc.json'
   ].map(filename => readJSON(root, filename)));
+  const {source} = dental;
+  if (sources.some(s => s.id === source.id) || metadata[source.id]) throw Error('Fuente repetida: ' + source.id);
+  sources.push(source);
+  metadata[source.id] = {shortLabel: source.shortLabel};
+  guides.push(...guidesByGroup(dental));
   // No distribuir enlaces de trabajo personales en datos, impresos ni copias.
   if (/chatgpt\.com\/library|libraryFileId|libfile_|account_id=personal/i.test(JSON.stringify([sources,cards,guides,topics,metadata]))) {
     throw Error('Se encontró un enlace personal. Sustituya la dirección por una fuente documental pública.');
@@ -100,7 +122,8 @@ export async function compileGuideCatalog(root) {
   const activeTopics = indexed.topics.filter(topic => topic.cards.some(isCatalogCard));
   const specialtyCounts = countBy(active.flatMap(card => [...new Set([card.specialty,...(card.additionalSpecialties || [])])]));
   const release = {
-    ...previousRelease, cards: active.length, registeredCards: cards.length, topics: activeTopics.length,
+    ...previousRelease, sources: sources.length, documents: sources.filter(s => s.localPdf).length,
+    cards: active.length, registeredCards: cards.length, topics: activeTopics.length,
     sourceCounts: countBy(active.map(card => card.sourceId)), specialtyCounts,
     specialties: Object.keys(specialtyCounts).length,
     catalogTopics: activeTopics.filter(topic => topic.cards.some(card => isCatalogCard(card) && card.direction !== 'II-I')).length,

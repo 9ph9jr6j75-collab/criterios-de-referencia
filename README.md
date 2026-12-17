@@ -2,13 +2,13 @@
 
 Aplicación de consulta de criterios de referencia por patología. Iniciativa de la Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica (DRIPSSHA), CCSS.
 
-El buscador presenta 618 temas. Hay 784 fichas activas, incluidas las variantes por documento y las fichas de retorno. El registro contiene 40 fuentes. Hay PDF de 38 y fichas clínicas de 37. N15 es un manual de oferta de servicios. E01 y E02 figuran en el registro sin PDF incorporado. Los enlaces de los 78 apartados retirados del catálogo siguen explicando el motivo de su retiro.
+El buscador presenta 635 temas. Hay 801 fichas activas, incluidas las variantes por documento y las fichas de retorno. El registro contiene 41 fuentes. Hay PDF de 39 y fichas clínicas de 38. N15 es un manual de oferta de servicios. E01 y E02 figuran en el registro sin PDF incorporado. Los enlaces de los 78 apartados retirados del catálogo siguen explicando el motivo de su retiro.
 
 ## Consulta
 
 El catálogo permite buscar por diagnóstico, especialidad o texto del criterio. Cada ficha conserva su página de respaldo y diferencia los estudios deseables de los condicionados. Los requisitos generales se vinculan a la misma fuente, especialidad y ruta. Se incluyen al inicio de la revisión dentro de cada ficha, incluso al buscar un diagnóstico sin seleccionar especialidad. El resultado indica si todas las variantes coincidentes incluyen requisitos generales o si dependen del documento. El acceso independiente a requisitos generales es adicional al explorar una especialidad; no se antepone a una búsqueda por diagnóstico. Los documentos sin una lista general propia conservan sus requisitos específicos, sin heredar listas de otras fuentes. Las casillas indican aspectos revisados; no certifican pertinencia clínica ni señalan automáticamente que una condición esté presente o ausente.
 
-Los filtros activos aparecen junto a los resultados y se pueden quitar individualmente. El filtro de documento muestra únicamente las variantes de la fuente elegida en las tarjetas; las demás fuentes siguen disponibles al abrir el tema. El filtro de fuente enumera los documentos con fichas y enlaza el registro de los 40 documentos. Los alcances sin fichas no se ofrecen en el buscador. Si un filtro de atención deja la búsqueda vacía, se indica cuántos temas reaparecen al quitarlo; una prioridad no especificada en la fuente no se interpreta como consulta prioritaria.
+Los filtros activos aparecen junto a los resultados y se pueden quitar individualmente. El filtro de documento muestra únicamente las variantes de la fuente elegida en las tarjetas; las demás fuentes siguen disponibles al abrir el tema. El filtro de fuente enumera los documentos con fichas y enlaza el registro de los 41 documentos. Los alcances sin fichas no se ofrecen en el buscador. Si un filtro de atención deja la búsqueda vacía, se indica cuántos temas reaparecen al quitarlo; una prioridad no especificada en la fuente no se interpreta como consulta prioritaria.
 
 Las nueve listas generales que carecían de casillas tienen instrucciones verificables agrupadas por numeral, sin cambiar su transcripción ni sus páginas. Las notas explicativas se conservan como lectura. La auditoría `audits/2026-10-29-general-checklists.json` protege los campos originales y los 799 registros restantes; conserva las condiciones y la diferencia entre recomendaciones y obligaciones. En Nutrición se cotejan también las columnas de inclusión y exclusión de la página original.
 
@@ -84,6 +84,14 @@ El inicio declara una portada horizontal de 1200 × 630 píxeles en Open Graph, 
 ## Clasificación odontológica
 
 Odontología especializada se presenta en dos especialidades del documento R01: Odontología general avanzada y Endodoncia. Las siete fichas de Endodoncia corresponden a las páginas PDF 160–161, bajo el encabezado de la página 159. Conservan sus identificadores y todo el contenido clínico, incluidas las casillas y el aviso de protocolo no validado por nivel central. Los requisitos generales odontológicos del mismo documento se comparten explícitamente entre ambas especialidades, sin heredar requisitos de otras fuentes o rutas. El registro de verificación está en `audits/2026-11-07-dental-specialties.json`.
+
+## Odontopediatría del Hospital Tony Facio Castro
+
+El enlace `#documento/R04` abre las 17 fichas de Odontopediatría. La fuente R04 conserva las dos láminas clínicas en `assets/documents/R04.pdf`. Las fichas proceden de la columna central y están en `content/odontopediatria-htfc.json`. La primera página reúne cinco motivos de referencia prioritaria e interconsulta. Si el profesional considera que el caso prioritario requiere valoración inmediata, debe comentarlo por teléfono con la especialista en la extensión 1395 para coordinar día y hora.
+
+La segunda página indica 12 diagnósticos distintos para referencia a cupo en menores de 14 años. K100 figura dos veces en la lámina y tiene una sola ficha. El documento no asigna expresamente los 14 años cumplidos. La app indica que se confirme ese destino con el servicio. La fecha de actualización del catálogo no corresponde a la emisión del protocolo.
+
+Ejecute `node scripts/verify-all.mjs` y `node scripts/build.mjs`. Compruebe que K029 y K02.9 abran la misma ficha y que los filtros de consulta prioritaria y a cupo devuelvan 5 y 12 temas respectivamente. Para revertir esta edición, revierta el cambio de integración en una rama separada, verifique la compilación y someta la reversión a aprobación antes de integrarla en `main`.
 
 ## Consulta por destino
 

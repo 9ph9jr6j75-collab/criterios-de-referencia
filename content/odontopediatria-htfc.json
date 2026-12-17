@@ -1,0 +1,90 @@
+{
+  "source": {
+    "id": "R04",
+    "shortLabel": "HTFC · Odontopediatría",
+    "tema": "Odontopediatría y ortopedia funcional",
+    "titulo": "Odontopediatría del Hospital Tony Facio Castro. Protocolo de atención y asignación de referencias",
+    "codigo": "Sin código documental visible",
+    "fecha": "Sin fecha de emisión visible",
+    "alcance": "Servicio de Odontología Especializada del Hospital Tony Facio Castro (HTFC)",
+    "vigencia": "No indicada en las láminas",
+    "estado": "Protocolo del servicio. Se incorporó la columna de Odontopediatría de las dos láminas de referencia.",
+    "limites": "El límite de edad corresponde a las referencias a cupo. La lámina no asigna destino para quienes tienen 14 años cumplidos.",
+    "paginas": "1. Referencias prioritarias e interconsultas. 2. Referencias a cupo.",
+    "provenance": "Servicio de Odontología Especializada, Hospital Tony Facio Castro. Presentación Organigrama Flujo de Refs. HTFC.",
+    "approvalNote": "Las láminas no indican el plazo de vigencia ni el oficio de aprobación.",
+    "derivativeNotice": "El PDF reproduce las dos láminas clínicas del flujograma. Se ajustaron los encabezados para facilitar la lectura y se omitió el organigrama administrativo.",
+    "documentStatus": "regional",
+    "localPdf": "assets/documents/R04.pdf",
+    "pageCount": 2
+  },
+  "specialty": "Odontopediatría",
+  "aliases": ["HTFC", "Hospital Tony Facio Castro", "Odontología especializada", "Odontología pediátrica", "Odonto pediatría"],
+  "groups": [
+    {
+      "page": 1,
+      "priority": "Referencias prioritarias e interconsultas",
+      "context": "Hospital Tony Facio Castro · Si el caso prioritario requiere valoración inmediata, llame a la extensión 1395.",
+      "route": "Odontopediatría del Hospital Tony Facio Castro",
+      "label": "Motivo de referencia prioritaria o interconsulta",
+      "notice": "Si el odontólogo o el médico considera que el caso prioritario requiere valoración inmediata, debe comentarlo por teléfono, sin excepción, con la especialista en Odontopediatría (Dra. Jiménez, extensión 1395) para coordinar el día y la hora de la valoración.",
+      "aliases": ["prioritario", "interconsulta"],
+      "entries": [
+        {
+          "id": "r04-trauma-dentoalveolar-temporales",
+          "name": "Trauma dentoalveolar en piezas temporales",
+          "aliases": ["trauma dento-alveolar", "traumatismo dental", "dientes temporales", "dientes de leche", "dentición temporal"],
+          "criterion": "El trauma dentoalveolar afecta piezas temporales."
+        },
+        {
+          "id": "r04-abscesos-periapicales-agudos",
+          "name": "Abscesos periapicales agudos en pacientes pediátricos",
+          "aliases": ["absceso periapical agudo", "absceso dental en niños", "abcesos periapicales agudos"],
+          "criterion": "El paciente pediátrico presenta un absceso periapical agudo."
+        },
+        {
+          "id": "r04-neonatos",
+          "name": "Neonatos",
+          "aliases": ["recién nacido", "recién nacidos", "neonatal"],
+          "criterion": "La referencia corresponde a un neonato."
+        },
+        {
+          "id": "r04-compromiso-sistemico-pediatrico",
+          "name": "Valoración y tratamiento del paciente pediátrico con compromiso sistémico",
+          "aliases": ["paciente pediátrico comprometido sistémicamente", "pacientes pediátricos con compromiso sistémico"],
+          "criterion": "El paciente pediátrico con compromiso sistémico requiere valoración y tratamiento odontológico."
+        },
+        {
+          "id": "r04-procedimientos-pediatricos-sop",
+          "name": "Pacientes especiales en sala de operaciones (SOP) con procedimientos pediátricos",
+          "aliases": ["paciente especial", "procedimiento pediátrico", "quirófano"],
+          "criterion": "La referencia corresponde a un paciente especial en SOP con procedimientos pediátricos."
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "priority": "A cupo en Odontopediatría y Ortopedia Funcional para menores de 14 años",
+      "context": "Hospital Tony Facio Castro · Odontopediatría y Ortopedia Funcional. Pacientes menores de 14 años.",
+      "route": "Odontopediatría y Ortopedia Funcional del Hospital Tony Facio Castro",
+      "label": "Referencia a cupo para menores de 14 años",
+      "notice": "El flujograma no especifica el destino a los 14 años cumplidos. En ese caso, confirme la asignación con el servicio.",
+      "aliases": ["ortopedia funcional", "referidos a cupo", "menor de 14 años"],
+      "items": ["El paciente es menor de 14 años."],
+      "entries": [
+        {"id": "r04-k029", "code": "K029", "name": "Caries dental no especificada"},
+        {"id": "r04-k028", "code": "K028", "name": "Otras caries dentales"},
+        {"id": "r04-k072", "code": "K072", "name": "Anomalías de la relación entre los arcos dentarios"},
+        {"id": "r04-k074", "code": "K074", "name": "Maloclusión de tipo no especificado", "aliases": ["mala oclusión"]},
+        {"id": "r04-k070", "code": "K070", "name": "Anomalías evidentes del tamaño de los maxilares"},
+        {"id": "r04-k075", "code": "K075", "name": "Anomalías dentofaciales funcionales"},
+        {"id": "r04-k073", "code": "K073", "name": "Anomalías de la posición del diente"},
+        {"id": "r04-z464", "code": "Z464", "name": "Prueba y ajuste de dispositivo ortodóncico", "aliases": ["ortodoncia", "aparato de ortodoncia"]},
+        {"id": "r04-k000", "code": "K000", "name": "Anodoncia"},
+        {"id": "r04-k006", "code": "K006", "name": "Alteraciones en la erupción dentaria", "aliases": ["erupción dental"]},
+        {"id": "r04-k100", "code": "K100", "name": "Trastornos del desarrollo de los maxilares"},
+        {"id": "r04-k001", "code": "K001", "name": "Dientes supernumerarios", "aliases": ["diente supernumerario"]}
+      ]
+    }
+  ]
+}

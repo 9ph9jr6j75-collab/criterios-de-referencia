@@ -1,6 +1,6 @@
 /* La instalación solo conserva la app y su catálogo. Los documentos se guardan por elección expresa. */
 const CACHE_PREFIX = 'referencias-dripssha-shell-';
-const CACHE = `${CACHE_PREFIX}v1.7.4`;
+const CACHE = `${CACHE_PREFIX}v1.8.0`;
 // build.mjs inyecta las huellas de la edición publicada. Una edición nueva
 // jamás escribe en la caché que todavía usan las pestañas de la anterior.
 const BUILD = null;

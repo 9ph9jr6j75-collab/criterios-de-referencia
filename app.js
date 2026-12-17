@@ -340,7 +340,7 @@ if (!mountDocumentScreen()) (() => {
     const multiple=members.length>1;
     const matchLabel=({body:'Mención en el texto',specialty:'Coincide con la especialidad',alias:'Término asociado'})[card.match?.kind]||'';
     const preferred=state.preferred;
-    const inOrder=member=>preferred==='htfc'?['R02','R03'].includes(member.sourceId):scopeType(member)===preferred;
+    const inOrder=member=>preferred==='htfc'?['R02','R03','R04'].includes(member.sourceId):scopeType(member)===preferred;
     const hasPreferred=!preferred||members.some(inOrder);
     const noPreferred=hasPreferred||state.source||state.scope?'':preferred==='national'?'Este tema solo tiene fuentes regionales o de servicio.':preferred==='regional'?'Este tema solo tiene fuentes nacionales.':'Sin fuente propia del Hospital Tony Facio para este tema.';
     const ids=[...new Set([...members].sort((a,b)=>Number(inOrder(b))-Number(inOrder(a))).map(m=>m.sourceId))];
@@ -348,7 +348,7 @@ if (!mountDocumentScreen()) (() => {
     const source = sourceFor(card), priority = cardPriorityType(card);
     const coverage=generalRequirementsCoverage(card.matchingCards,state.cards);
     const favoriteId=card.allCards.find(member=>state.favorites.has(member.id))?.id, favorite=Boolean(favoriteId);
-    const excerpt = multiple ? [...new Set(ids.map(id=>id==='R01'?'Guía regional':['R02','R03'].includes(id)?'Hospital Tony Facio':'Nacional CCSS'))].join(' · ') : card.context || textOf(arr(card.criteria)[0]) || textOf(arr(card.prior)[0]) || shortText(card.fullText);
+    const excerpt = multiple ? [...new Set(ids.map(id=>id==='R01'?'Guía regional':['R02','R03','R04'].includes(id)?'Hospital Tony Facio':'Nacional CCSS'))].join(' · ') : card.context || textOf(arr(card.criteria)[0]) || textOf(arr(card.prior)[0]) || shortText(card.fullText);
     const sourceCount=new Set(members.map(member=>member.sourceId)).size;
     const matchedCount=card.matchingCards.length;
     const label=sourceCount>1?`${sourceCount} documentos`:`${members.length} apartados`;
@@ -721,9 +721,9 @@ if (!mountDocumentScreen()) (() => {
     if(all.length<2)return '';
     const scope=fromCatalog?state.scope:'',specific=fromCatalog?state.source:'';
     const matchesFilter=item=>(!scope||scopeType(item)===scope)&&(!specific||item.sourceId===specific);
-    const byDestination=item=>state.preferred==='htfc'?['R02','R03'].includes(item.sourceId):scopeType(item)===state.preferred;
+    const byDestination=item=>state.preferred==='htfc'?['R02','R03','R04'].includes(item.sourceId):scopeType(item)===state.preferred;
     const labelById={
-      R01:'Guía regional Huetar Atlántica',R02:'Neurología del Hospital Tony Facio',R03:'Oftalmología del Hospital Tony Facio',
+      R01:'Guía regional Huetar Atlántica',R02:'Neurología del Hospital Tony Facio',R03:'Oftalmología del Hospital Tony Facio',R04:'Odontopediatría del Hospital Tony Facio',
       N01:'Lineamiento de Cardiología',N05:'Criterios de Pediatría',N09:'Lineamiento de catarata',
       N12:'Protocolo de hipertensión',N14:'Lineamiento de Medicina Familiar',
       N16:'Rinitis alérgica en niños y niñas',N23:'Asma en la edad pediátrica'
@@ -745,7 +745,7 @@ if (!mountDocumentScreen()) (() => {
       const source=sourceFor(item),selected=!choosing&&item.id===card.id;
       const variant=topic.variantLabels?.[item.id]||item.name;
       const extra=norm(variant)!==norm(topic.name)&&norm(variant)!==norm(topic.name)+'s'&&norm(variant)!==norm(sourceLabel(item));
-      const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
+      const warning=source.documentStatus==='review'?'Vigencia por confirmar':source.id==='R01'?'Versión y aval por precisar':['R02','R03','R04'].includes(source.id)?'La copia no indica vigencia ni oficio de aprobación.':'';
       const term=source.vigencia&&source.vigencia.length<=45?source.vigencia:'';
       const viaLink=shared&&card.id===item.id;
       const sameSource=topic.cards.filter(other=>isCatalogCard(other)&&other.sourceId===item.sourceId);
@@ -1113,6 +1113,15 @@ if (!mountDocumentScreen()) (() => {
     }else{
       if(state.refreshOnReturn&&state.lastScreen&&state.lastScreen!=='catalog'){
         saveCatalog();location.reload();return;
+      }
+      // El enlace al protocolo aplica una sola vez el filtro de documento.
+      // Se puede quitar o cambiar al volver de la ficha sin reactivar la ruta.
+      const requested = /^documento\/([NR]\d{2})$/.exec(hash)?.[1];
+      if(requested && state.cards.some(c=>c.sourceId===requested&&isCatalogCard(c))){
+        Object.assign(state,{query:'',titlesOnly:false,byText:false,specialty:'',scope:'',priority:'',
+          source:requested,mode:'all',visible:PAGE_SIZE,returnCard:'',filtersOpen:false});
+        syncControls();saveCatalog(0);
+        history.replaceState(history.state,'',location.pathname+location.search);
       }
       state.currentId='';showScreen('catalog');renderCatalog();document.title='Criterios de referencia · DRIPSSHA';
       requestAnimationFrame(()=>{

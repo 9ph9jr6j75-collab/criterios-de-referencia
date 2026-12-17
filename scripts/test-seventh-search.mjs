@@ -122,6 +122,12 @@ test('R04 conserva el alcance del hospital y separa prioritarios, interconsultas
   assert.equal(find('Yuliana Jimenez').length,17);
   const source=state.sourceMap.get('R04');
   assert.equal(source.codigo,'ODONT-0045-09-2026');
+  assert.equal(find('Carlomagno Santiesteban Avila').length,17);
+  assert.equal(find('aval regional').length,17);
+  assert.equal(source.approvalLabel,'Aval regional del protocolo');
+  assert.match(source.approvalNote,/Dr\. Carlomagno Santiesteban Ávila, supervisor regional de Odontología de la Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica, avala este protocolo/);
+  assert.match(source.approvalNote,/titular del aplicativo.*17 de diciembre de 2026/);
+  assert.doesNotMatch(source.provenance,/Santiesteban/);
   assert.equal(source.pageCount,5);
   assert.match(source.provenance,/Daniel Ramírez Acuña.*coordinador.*Yuliana Jiménez.*1395/);
   assert.equal(find('Odontopediatria Tony Facio').length,17);
